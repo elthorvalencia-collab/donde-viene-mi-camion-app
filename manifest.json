@@ -1,0 +1,19 @@
+{
+  "name": "¿Dónde viene mi camión?",
+  "short_name": "Mi Camión",
+  "description": "Rutas de Tampico, Ciudad Madero y Altamira explicadas fácil, con mapa en vivo, GPS de vecinos y aviso de bajada.",
+  "lang": "es-MX",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef6fc",
+  "theme_color": "#0b5fa5",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

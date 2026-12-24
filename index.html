@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5fa5">
+<title>¿Dónde viene mi camión? — Tampico, Madero y Altamira</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="description" content="¿Dónde viene mi camión? Rutas de Tampico, Ciudad Madero y Altamira explicadas fácil, con mapa en vivo, GPS de vecinos y aviso de bajada. Gratis. © 2026 Héctor Valencia">
+<meta property="og:title" content="¿Dónde viene mi camión? 🚌">
+<meta property="og:description" content="Sabe qué camión tomar, dónde esperarlo y cuándo llega. Tampico, Madero y Altamira. Gratis, para cualquier edad.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef6fc;color:#12324a;padding-bottom:92px}
+  header{background:linear-gradient(135deg,#0b5fa5,#0aa06e);color:#fff;padding:22px 18px 18px;border-radius:0 0 26px 26px;box-shadow:0 6px 20px rgba(11,95,165,.35)}
+  header h1{margin:0;font-size:30px;line-height:1.12}
+  header p{margin:6px 0 0;font-size:16px;opacity:.95}
+  .bus{font-size:44px;line-height:1}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 14px 8px}
+  .card{background:#fff;border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 3px 12px rgba(18,50,74,.10)}
+  .card h2{margin:0 0 8px;font-size:21px}
+  .card p{margin:6px 0;font-size:16px;line-height:1.45}
+  .muted{color:#5a7488;font-size:14px}
+  input[type=text],input[type=number],select{width:100%;font-size:18px;padding:14px;border:2px solid #bcd8ec;border-radius:14px;background:#f7fbfe;color:#12324a}
+  input:focus,select:focus{outline:3px solid #ffd23f;border-color:#0b5fa5}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:16px;font-weight:800}
+  .big{width:100%;font-size:19px;padding:16px;background:#ff8a00;color:#fff;box-shadow:0 4px 0 #c96a00}
+  .big:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
+  .green{background:#0aa06e;box-shadow:0 4px 0 #077a54}
+  .blue{background:#0b5fa5;box-shadow:0 4px 0 #084a82}
+  .ghost{background:#e8f2fa;color:#0b5fa5;box-shadow:none;border:2px solid #bcd8ec}
+  .route{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border-radius:20px;padding:16px;margin:0 0 12px;box-shadow:0 3px 12px rgba(18,50,74,.10);color:#12324a}
+  .route .dot{flex:0 0 58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff}
+  .route .name{font-size:20px;font-weight:900;line-height:1.2}
+  .route .zone{font-size:15px;color:#5a7488;margin-top:2px}
+  .route .star{margin-left:auto;font-size:28px;background:none;padding:6px;color:#c8d6e2}
+  .route .star.on{color:#ffb400}
+  .tag{display:inline-block;background:#fff3d6;color:#8a5b00;border:1px solid #ffd23f;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;margin:2px 2px 2px 0}
+  .tag.ok{background:#e2f6ee;color:#077a54;border-color:#9fe3c8}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{font-size:16px;padding:12px 14px;background:#e8f2fa;color:#0b5fa5;border:2px solid #bcd8ec}
+  .chip.sel{background:#0b5fa5;color:#fff;border-color:#0b5fa5}
+  .report{border-left:6px solid #ff8a00;background:#fff8ef;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:16px}
+  .report b{font-size:17px}
+  .stop{display:flex;justify-content:space-between;align-items:center;background:#f2f9ff;border-radius:12px;padding:12px;margin:0 0 8px;font-size:17px;font-weight:700}
+  .stop button{background:#ffe3e3;color:#b3261e;padding:8px 12px;font-size:15px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #dcebf5;display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;background:none;padding:10px 2px 8px;font-size:13px;color:#5a7488;border-radius:0}
+  nav button .ic{display:block;font-size:24px;line-height:1.15}
+  nav button.on{color:#0b5fa5}
+  .view{display:none}
+  .view.on{display:block}
+  #detail{position:fixed;inset:0;background:#eef6fc;z-index:40;overflow-y:auto;display:none;padding-bottom:40px}
+  #detail.on{display:block}
+  #detail .top{color:#fff;padding:20px 18px;border-radius:0 0 26px 26px}
+  #detail .top h2{margin:8px 0 2px;font-size:28px}
+  .back{background:rgba(255,255,255,.25);color:#fff;font-size:17px;padding:10px 16px}
+  .points{display:flex;align-items:center;gap:12px}
+  .points .num{font-size:34px;font-weight:900;color:#ff8a00}
+  footer{text-align:center;color:#5a7488;font-size:14px;padding:18px 12px 6px;line-height:1.6}
+  #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(20px);background:#12324a;color:#fff;font-size:17px;font-weight:800;padding:14px 20px;border-radius:16px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #alertBox{display:none;background:#b3261e;color:#fff;border-radius:20px;padding:20px;text-align:center;margin:0 0 14px}
+  #alertBox .t{font-size:28px;font-weight:900}
+  .count{font-size:44px;font-weight:900;text-align:center;color:#0b5fa5;margin:8px 0}
+  #map{height:340px;border-radius:16px;z-index:1;background:#dcebf5}
+  .leaflet-container{font-family:inherit}
+  @media (max-width:380px){header h1{font-size:26px}.route .name{font-size:18px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bus">🚌</div>
+  <h1>¿Dónde viene mi camión?</h1>
+  <p>Tampico · Ciudad Madero · Altamira — explicado fácil, para cualquier edad.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- INICIO -->
+  <section id="v-inicio" class="view on">
+    <div id="alertBox">
+      <div class="t">🔔 ¡Prepárate!</div>
+      <p style="font-size:19px;margin:8px 0">Ya toca bajar. Pide tu parada con tiempo.</p>
+      <button class="big" style="background:#fff;color:#b3261e;box-shadow:none" onclick="stopAlert()">Ya bajé, gracias</button>
+    </div>
+
+    <div class="card">
+      <h2>📣 Para todo el barrio</h2>
+      <p id="canalEstado"><span class="tag">Conectando con los vecinos…</span></p>
+      <p class="muted">Los reportes y el GPS en vivo ya se comparten entre todos los que abran la app. Entre más vecinos la usen, más exacto sabe dónde viene cada camión. Tu ubicación solo se comparte cuando tú activas un reporte o el GPS en vivo, sin tu nombre.</p>
+      <div class="row">
+        <button class="big green" onclick="invitar()">📲 Invitar vecinos</button>
+        <button class="big blue" onclick="instalarApp()" id="installBtn">⬇️ Instalar app</button>
+      </div>
+      <p class="muted" id="invitarMsg"></p>
+    </div>
+
+    <div class="card">
+      <h2>🎯 ¿A dónde vas?</h2>
+      <p class="muted">Escribe tu destino o tu colonia y te decimos qué camión buscar.</p>
+      <input type="text" id="destino" placeholder="Ejemplo: Borreguera, Altamira, Flores…">
+      <div style="height:10px"></div>
+      <button class="big" onclick="buscarDestino()">Buscar mi camión</button>
+      <div id="destinoRes"></div>
+    </div>
+
+    <div class="card">
+      <h2>🛰️ Mapa en vivo</h2>
+      <p class="muted">Mapa gratis con vista de satélite, tu ubicación por GPS y las paradas cercanas de verdad. Tu ubicación solo se usa cuando tú la activas.</p>
+      <div id="map"></div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button class="big blue" onclick="miUbicacion()">📍 Mi ubicación</button>
+        <button class="big ghost" onclick="toggleSatelite()" id="satBtn">🛰️ Satélite</button>
+      </div>
+      <div style="height:10px"></div>
+      <button class="big green" onclick="paradasCercanas()">🚏 Paradas cerca de mí</button>
+      <div id="paradasRes"></div>
+      <p class="muted" id="liveInfo"></p>
+    </div>
+
+    <div class="card">
+      <h2>🧠 Radar inteligente</h2>
+      <p class="muted">La app cruza tu GPS, los reportes de vecinos con ubicación y la velocidad típica del camión para estimar en cuántos minutos llega a ti, con su nivel de confianza. Entre más vecinos reporten o viajen con el GPS en vivo, más exacto se vuelve, como Waze.</p>
+      <button class="big" onclick="radar()">🧠 Calcular llegada a mi ubicación</button>
+      <div id="radarRes"></div>
+      <div style="height:10px"></div>
+      <button class="big ghost" onclick="preguntarVoz()">🎙️ Pregúntale a la app con tu voz</button>
+      <p class="muted" id="vozRes"></p>
+    </div>
+
+    <div class="card points">
+      <div class="num" id="pts">0</div>
+      <div>
+        <b style="font-size:18px">Puntos de vecino ayudador</b>
+        <p class="muted" style="margin:2px 0">Ganas 10 puntos cada vez que reportas «ya pasó por aquí» y ayudas a los demás.</p>
+      </div>
+    </div>
+
+    <h2 style="font-size:22px;margin:18px 2px 10px">🛣️ Tus rutas</h2>
+    <input type="text" id="filtro" placeholder="🔎 Buscar ruta…" oninput="renderRoutes()" style="margin-bottom:12px">
+    <div id="routes"></div>
+    <p class="muted">Toca una ruta para ver dónde esperarla, reportar que ya pasó y poner tu aviso de bajada. Toca la ⭐ para guardarla como favorita.</p>
+  </section>
+
+  <!-- REPORTES -->
+  <section id="v-reportes" class="view">
+    <div class="card">
+      <h2>📣 Reportes de vecinos</h2>
+      <p>Aquí se ve lo último que reportó la gente. Si ves pasar tu camión, repórtalo y ayudas a todos.</p>
+      <div id="feed"></div>
+    </div>
+  </section>
+
+  <!-- AVISO -->
+  <section id="v-aviso" class="view">
+    <div class="card">
+      <h2>🔔 Mi aviso de bajada</h2>
+      <p>Para que no se te pase tu parada. Elige cómo quieres que te avise:</p>
+      <div class="chiprow" id="minChips"></div>
+      <div class="count" id="countdown" style="display:none">--:--</div>
+      <button class="big green" id="timerBtn" onclick="toggleTimer()">Avísame en ese tiempo</button>
+      <p class="muted">Cuando llegue el momento, el celular vibra, suena y te dice en voz alta: «¡Prepárate, ya toca bajar!».</p>
+    </div>
+    <div class="card">
+      <h2>📍 Aviso por cercanía</h2>
+      <p>Cuando estés en el lugar donde te bajas, guarda ese punto una sola vez. En tu próximo viaje, la app te avisa cuando estés cerca.</p>
+      <button class="big blue" onclick="guardarBajada()">Guardar este lugar como mi bajada</button>
+      <div style="height:10px"></div>
+      <button class="big ghost" onclick="vigilarBajada()" id="watchBtn">Ya voy en el camión, vigila mi bajada</button>
+      <p id="gpsInfo" class="muted"></p>
+    </div>
+  </section>
+
+  <!-- NEGOCIOS -->
+  <section id="v-negocios" class="view">
+    <div class="card">
+      <h2>🏪 Ofertas cerca de tu parada</h2>
+      <p>Muy pronto: negocios cerca de las paradas anunciarán sus ofertas a la gente que va en camino. <span class="tag">Por confirmar</span></p>
+      <p class="muted">¿Tienes un negocio cerca de una parada? Anúnciate poquito a poco, a precio justo para la zona, y que te vean justo cuando la gente va pasando.</p>
+      <button class="big" onclick="copiarAnuncio()">Quiero anunciar mi negocio</button>
+      <p class="muted" id="anuncioMsg"></p>
+    </div>
+    <div class="card">
+      <h2>💛 Hecha para la zona</h2>
+      <p>Esta app nació para que nadie se pierda esperando el camión: qué camión tomar, dónde esperarlo, dónde bajar y vecinos ayudándose entre sí.</p>
+      <p class="muted">Las paradas, horarios y precios que aún no están confirmados se marcan «por confirmar». Nunca inventamos datos.</p>
+    </div>
+  </section>
+
+  <footer>
+    ¿Dónde viene mi camión? v2.1 · Para todo Tampico, Madero y Altamira<br>
+    © 2026 Héctor Valencia · Todos los derechos reservados
+  </footer>
+</div>
+
+<!-- DETALLE DE RUTA -->
+<div id="detail"></div>
+
+<nav>
+  <button id="n-inicio" class="on" onclick="go('inicio')"><span class="ic">🚌</span>Rutas</button>
+  <button id="n-reportes" onclick="go('reportes')"><span class="ic">📣</span>Reportes</button>
+  <button id="n-aviso" onclick="go('aviso')"><span class="ic">🔔</span>Mi aviso</button>
+  <button id="n-negocios" onclick="go('negocios')"><span class="ic">🏪</span>Negocios</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+var ROUTES=[
+ {id:"tampico-borreguera",name:"Tampico – Borreguera",zone:"Tampico",color:"#ff8a00",icon:"🚌",letrero:"Tampico – Borreguera",info:"Ruta 22 · Tampico – Borreguera – Boulevard"},
+ {id:"madero-borreguera",name:"Madero – Borreguera",zone:"Ciudad Madero",color:"#0aa06e",icon:"🚌",letrero:"Madero – Borreguera",info:"Ruta 20 · Madero – Borreguera"},
+ {id:"serapio-venegas",name:"Serapio Venegas",zone:"Tampico / Madero",color:"#7b3fe4",icon:"🚌",letrero:"Serapio Venegas",info:"Ruta 19 · Nuevo Madero – Serapio Venegas – Tampico x Av. Hidalgo · también Ruta 51 Serapio Venegas – Boulevard"},
+ {id:"enrique-cardenas",name:"Enrique Cárdenas",zone:"Tampico / Altamira",color:"#e63950",icon:"🚌",letrero:"Enrique Cárdenas",info:"Ruta 23 · Enrique Cárdenas González – Universidad"},
+ {id:"urban-tampico-altamira",name:"Urban Tampico – Altamira",zone:"Tampico – Altamira",color:"#0b5fa5",icon:"🚐",letrero:"Urban Tampico – Altamira",info:"Urban (Transpaís) · Tampico – Altamira"},
+ {id:"kehoe-flores",name:"Kehoe Flores",zone:"Zona conurbada",color:"#2e9e44",icon:"🚌",letrero:"Kehoe Flores",info:"Ruta 32 · Madero – Heriberto Kehoe – Las Flores"}
+];
+var REPORT_TYPES=["Ya pasó por aquí ✅","Viene lleno 😅","Tarda mucho 🐢","No ha pasado todavía ⏳","Pasó vacío, súbete 🏃"];
+
+function load(k,d){try{var v=localStorage.getItem("dvmc_"+k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem("dvmc_"+k,JSON.stringify(v))}catch(e){}}
+var favs=load("favs",[]), reports=load("reports",[]), myStops=load("stops",{}), points=load("points",0);
+var selMin=10, timerInt=null, timerEnd=0, watchId=null, alertInt=null;
+
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.className="show";setTimeout(function(){t.className=""},2600)}
+function beep(n){try{var ctx=new(window.AudioContext||window.webkitAudioContext)();for(var i=0;i<(n||2);i++){(function(i){var o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=.18;o.start(ctx.currentTime+i*.28);o.stop(ctx.currentTime+i*.28+.22)})(i)}}catch(e){}}
+function speak(txt){try{var u=new SpeechSynthesisUtterance(txt);u.lang="es-MX";u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+function norm(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function timeAgo(ts){var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"ahorita mismo";if(m<60)return"hace "+m+" min";var h=Math.floor(m/60);return"hace "+h+" h "+(m%60)+" min"}
+
+function go(v){
+  ["inicio","reportes","aviso","negocios"].forEach(function(x){
+    document.getElementById("v-"+x).className="view"+(x===v?" on":"");
+    document.getElementById("n-"+x).className=(x===v?"on":"");
+  });
+  if(v==="reportes")renderFeed();
+  window.scrollTo(0,0);
+}
+
+function lastReport(id){for(var i=0;i<reports.length;i++)if(reports[i].route===id)return reports[i];return null}
+
+function renderRoutes(){
+  var q=norm(document.getElementById("filtro").value);
+  var list=ROUTES.filter(function(r){return !q||norm(r.name+" "+r.zone).indexOf(q)>=0});
+  list.sort(function(a,b){return (favs.indexOf(b.id)>=0)-(favs.indexOf(a.id)>=0)});
+  document.getElementById("routes").innerHTML=list.length?list.map(function(r){
+    var lr=lastReport(r.id), fav=favs.indexOf(r.id)>=0;
+    return '<div class="route" onclick="openRoute(\''+r.id+'\')">'+
+      '<div class="dot" style="background:'+r.color+'">'+r.icon+'</div>'+
+      '<div><div class="name">'+r.name+'</div><div class="zone">'+r.zone+'</div>'+
+      (lr?'<span class="tag ok">📣 '+lr.type.split(" ")[0]+' '+lr.type.split(" ")[1]+' · '+timeAgo(lr.ts)+'</span>':'<span class="tag">Sin reportes todavía</span>')+
+      '</div>'+
+      '<button class="star'+(fav?" on":"")+'" onclick="event.stopPropagation();toggleFav(\''+r.id+'\')" aria-label="Favorita">'+(fav?"⭐":"☆")+'</button></div>';
+  }).join(""):'<div class="card"><p>No encontramos esa ruta todavía. Escríbela en «¿A dónde vas?» y la pedimos. 🙏</p></div>';
+  document.getElementById("pts").textContent=points;
+}
+function toggleFav(id){
+  var i=favs.indexOf(id);
+  if(i>=0){favs.splice(i,1);toast("Quitada de favoritas")}else{favs.push(id);toast("⭐ Guardada como favorita");beep(1)}
+  save("favs",favs);renderRoutes();
+}
+
+function buscarDestino(){
+  var q=norm(document.getElementById("destino").value.trim());
+  var box=document.getElementById("destinoRes");
+  if(!q){toast("Escribe primero a dónde vas 🙂");return}
+  var hits=ROUTES.filter(function(r){
+    var stops=(myStops[r.id]||[]).join(" ");
+    return norm(r.name+" "+r.zone+" "+stops).indexOf(q)>=0;
+  });
+  if(hits.length){
+    box.innerHTML='<p style="margin-top:12px"><b>Busca este camión:</b></p>'+hits.map(function(r){
+      return '<button class="big blue" style="margin-bottom:8px" onclick="openRoute(\''+r.id+'\')">'+r.icon+' '+r.name+'</button>';
+    }).join("")+'<p class="muted">Revisa el letrero del camión antes de subirte. Las paradas exactas están por confirmar.</p>';
+    speak("Busca el camión "+hits[0].name);
+  }else{
+    var pedidos=load("pedidos",[]);pedidos.push({q:q,ts:Date.now()});save("pedidos",pedidos);
+    box.innerHTML='<p style="margin-top:12px">Todavía no tenemos esa ruta confirmada. <b>Ya quedó pedida</b> ✅ y la agregamos en cuanto la confirmemos. Mientras, revisa tus rutas de abajo.</p>';
+  }
+}
+
+var current=null, selReport=REPORT_TYPES[0];
+function openRoute(id){
+  current=ROUTES.filter(function(r){return r.id===id})[0];
+  var stops=myStops[id]||[];
+  var routeReports=reports.filter(function(r){return r.route===id}).slice(0,5);
+  document.getElementById("detail").innerHTML=
+  '<div class="top" style="background:linear-gradient(135deg,'+current.color+',#12324a)">'+
+    '<button class="back" onclick="closeRoute()">← Volver</button>'+
+    '<h2>'+current.icon+' '+current.name+'</h2><div>'+current.zone+'</div></div>'+
+  '<div class="wrap">'+
+    '<div class="card"><h2>👀 Qué camión buscar</h2>'+
+    '<p>Busca el letrero que diga <b>«'+current.letrero+'»</b> y pregunta al chofer si va para tu destino antes de subirte.</p>'+
+    '<p><span class="tag ok">'+current.info+'</span></p>'+
+    '<p><span class="tag">Precio: por confirmar</span><span class="tag">Horario: por confirmar</span></p>'+
+    '<button class="big blue" onclick="googleMapsRuta()">🗺️ Abrir en Google Maps</button><div style="height:10px"></div>'+
+    '<button class="big ghost" onclick="speak(\'Busca el camión '+current.name+'. Pregunta al chofer si va para tu destino antes de subirte.\')">🔊 Escucharlo en voz alta</button></div>'+
+
+    '<div class="card"><h2>📍 Dónde esperarlo y dónde bajar</h2>'+
+    '<p>Las paradas exactas de esta ruta están <b>por confirmar</b> con vecinos de la zona. Guarda aquí <b>tus</b> paradas para no olvidarlas:</p>'+
+    '<div id="stopList">'+(stops.length?stops.map(function(s,i){
+      return '<div class="stop"><span>🚏 '+s+'</span><button onclick="delStop('+i+')">Quitar</button></div>';
+    }).join(""):'<p class="muted">Todavía no guardas paradas en esta ruta.</p>')+'</div>'+
+    '<input type="text" id="newStop" placeholder="Ejemplo: esquina de mi casa, la tienda…">'+
+    '<div style="height:10px"></div><button class="big green" onclick="addStop()">Guardar mi parada</button></div>'+
+
+    '<div class="card"><h2>📣 ¿Ya pasó por aquí?</h2>'+
+    '<p>Avisa a los demás vecinos:</p>'+
+    '<div class="chiprow" id="repChips">'+REPORT_TYPES.map(function(t){
+      return '<button class="chip'+(t===selReport?" sel":"")+'" onclick="selRep(this,\''+t.replace(/'/g,"")+'\')">'+t+'</button>';
+    }).join("")+'</div>'+
+    '<input type="text" id="repPlace" placeholder="¿Por dónde pasó? Ejemplo: frente a la tienda">'+
+    '<div style="height:10px"></div><button class="big" onclick="sendReport()">Reportar y ganar 10 puntos</button>'+
+    '<div style="height:10px"></div><button class="big ghost" onclick="shareReport()">Compartir por WhatsApp</button></div>'+
+
+    '<div class="card"><h2>🕐 Últimos reportes de esta ruta</h2>'+
+    (routeReports.length?routeReports.map(reportHtml).join(""):'<p class="muted">Nadie ha reportado todavía. ¡Sé el primero! 💪</p>')+'</div>'+
+
+    '<div class="card"><h2>🛰️ Voy en este camión (GPS en vivo)</h2>'+
+    '<p>Como los Tesla: tu celular se vuelve el GPS del camión. Tu posición se mueve en el mapa y ganas puntos por ayudar. Solo se activa si tú quieres y se apaga cuando quieras.</p>'+
+    '<button class="big green" id="liveBtn" onclick="toggleLive()">Activar mi GPS en vivo</button>'+
+    '<div style="height:10px"></div><button class="big ghost" onclick="compartirVivo()">Compartir dónde viene mi camión</button></div>'+
+
+    '<div class="card"><h2>🔔 Que no se te pase tu bajada</h2>'+
+    '<button class="big blue" onclick="closeRoute();go(\'aviso\')">Poner mi aviso de bajada</button></div>'+
+    '<footer>© 2026 Héctor Valencia</footer>'+
+  '</div>';
+  document.getElementById("detail").className="on";
+  document.getElementById("detail").scrollTop=0;
+}
+function closeRoute(){document.getElementById("detail").className="";renderRoutes()}
+function selRep(btn,t){selReport=t;var chips=document.querySelectorAll("#repChips .chip");chips.forEach(function(c){c.className="chip"});btn.className="chip sel"}
+function addStop(){
+  var v=document.getElementById("newStop").value.trim();
+  if(!v){toast("Escribe tu parada primero 🙂");return}
+  if(!myStops[current.id])myStops[current.id]=[];
+  myStops[current.id].push(v);save("stops",myStops);toast("🚏 Parada guardada");beep(1);openRoute(current.id);
+}
+function delStop(i){myStops[current.id].splice(i,1);save("stops",myStops);openRoute(current.id)}
+function sendReport(){
+  var place=document.getElementById("repPlace").value.trim();
+  function guardar(lat,lng){
+    var rep={route:current.id,routeName:current.name,type:selReport,place:place,ts:Date.now(),lat:lat,lng:lng};
+    reports.unshift(rep);publicarReporte(rep);
+    reports=reports.slice(0,100);save("reports",reports);
+    points+=10;save("points",points);
+    toast("✅ ¡Gracias, vecino! +10 puntos");beep(2);speak("Reporte enviado. Gracias por ayudar.");
+    openRoute(current.id);
+  }
+  if(navigator.geolocation){
+    toast("📍 Ubicando tu reporte…");
+    navigator.geolocation.getCurrentPosition(
+      function(p){guardar(p.coords.latitude,p.coords.longitude)},
+      function(){guardar(null,null)},
+      {enableHighAccuracy:true,timeout:5000,maximumAge:30000});
+  }else guardar(null,null);
+}
+function shareReport(){
+  var place=document.getElementById("repPlace").value.trim();
+  var txt="🚌 "+current.name+": "+selReport+(place?" — "+place:"")+" ("+new Date().toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit"})+") · ¿Dónde viene mi camión? © Héctor Valencia";
+  if(navigator.share){navigator.share({text:txt}).catch(function(){})}
+  else if(navigator.clipboard){navigator.clipboard.writeText(txt);toast("📋 Copiado, pégalo en WhatsApp")}
+}
+function reportHtml(r){
+  return '<div class="report"><b>'+r.routeName+'</b><br>'+r.type+(r.place?' · 📍 '+r.place:'')+
+    (r.lat?' · <a href="https://www.google.com/maps?q='+r.lat+','+r.lng+'" target="_blank" rel="noopener"><b>Ver en el mapa 🗺️</b></a>':'')+
+    '<br><span class="muted">'+timeAgo(r.ts)+'</span></div>';
+}
+function renderFeed(){
+  document.getElementById("feed").innerHTML=reports.length?reports.slice(0,30).map(reportHtml).join(""):
+  '<p class="muted">Todavía no hay reportes. Abre tu ruta y reporta «ya pasó por aquí» para estrenar la lista. 💪</p>';
+}
+
+/* Aviso por tiempo */
+function renderMinChips(){
+  document.getElementById("minChips").innerHTML=[5,10,15,20,30].map(function(m){
+    return '<button class="chip'+(m===selMin?" sel":"")+'" onclick="selMin='+m+';renderMinChips()">'+m+' min</button>';
+  }).join("");
+}
+function toggleTimer(){
+  if(timerInt){clearInterval(timerInt);timerInt=null;document.getElementById("countdown").style.display="none";
+    document.getElementById("timerBtn").textContent="Avísame en ese tiempo";toast("Aviso cancelado");return}
+  timerEnd=Date.now()+selMin*60000;
+  var cd=document.getElementById("countdown");cd.style.display="block";
+  document.getElementById("timerBtn").textContent="Cancelar aviso";
+  toast("🔔 Te aviso en "+selMin+" minutos");speak("Te aviso en "+selMin+" minutos. Prepárate para bajar.");
+  function tick(){
+    var left=timerEnd-Date.now();
+    if(left<=0){clearInterval(timerInt);timerInt=null;cd.style.display="none";
+      document.getElementById("timerBtn").textContent="Avísame en ese tiempo";fireAlert();return}
+    var s=Math.ceil(left/1000);
+    cd.textContent=Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);
+  }
+  tick();timerInt=setInterval(tick,500);
+}
+function fireAlert(){
+  go("inicio");
+  document.getElementById("alertBox").style.display="block";
+  if(navigator.vibrate)navigator.vibrate([400,200,400,200,600]);
+  beep(4);speak("¡Prepárate! Ya toca bajar. Pide tu parada con tiempo.");
+  alertInt=setInterval(function(){if(navigator.vibrate)navigator.vibrate([300,150,300]);beep(2)},4000);
+  window.scrollTo(0,0);
+}
+function stopAlert(){
+  document.getElementById("alertBox").style.display="none";
+  if(alertInt)clearInterval(alertInt);
+  if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;
+    document.getElementById("watchBtn").textContent="Ya voy en el camión, vigila mi bajada"}
+  toast("👍 ¡Buen viaje, socio!");
+}
+
+/* Aviso por cercanía (GPS) */
+function guardarBajada(){
+  if(!navigator.geolocation){toast("Tu celular no dejó usar la ubicación 😕");return}
+  toast("📍 Buscando tu ubicación…");
+  navigator.geolocation.getCurrentPosition(function(p){
+    save("bajada",{lat:p.coords.latitude,lng:p.coords.longitude});
+    document.getElementById("gpsInfo").textContent="✅ Bajada guardada. En tu próximo viaje toca «vigila mi bajada» y te aviso al acercarte.";
+    toast("✅ Lugar de bajada guardado");beep(2);
+  },function(){toast("No se pudo ubicar. Revisa el permiso de ubicación 🙏")},{enableHighAccuracy:true,timeout:15000});
+}
+function distM(a,b,c,d){var R=6371000,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;
+  var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)*Math.sin(y/2);
+  return 2*R*Math.asin(Math.sqrt(h))}
+function vigilarBajada(){
+  var dest=load("bajada",null);
+  if(!dest){toast("Primero guarda tu lugar de bajada 📍");return}
+  if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;
+    document.getElementById("watchBtn").textContent="Ya voy en el camión, vigila mi bajada";
+    document.getElementById("gpsInfo").textContent="";return}
+  if(!navigator.geolocation){toast("Tu celular no dejó usar la ubicación 😕");return}
+  document.getElementById("watchBtn").textContent="Dejar de vigilar";
+  toast("🚌 Vigilando tu bajada…");
+  watchId=navigator.geolocation.watchPosition(function(p){
+    var d=Math.round(distM(p.coords.latitude,p.coords.longitude,dest.lat,dest.lng));
+    document.getElementById("gpsInfo").textContent="Estás a unos "+d+" metros de tu bajada.";
+    if(d<=300)fireAlert();
+  },function(){toast("Se perdió la ubicación 😕")},{enableHighAccuracy:true,maximumAge:5000});
+}
+
+function copiarAnuncio(){
+  var txt="Hola, tengo un negocio cerca de una parada y quiero anunciarme en la app ¿Dónde viene mi camión? de Héctor Valencia. ¿Me pasas los precios?";
+  if(navigator.clipboard){navigator.clipboard.writeText(txt);
+    document.getElementById("anuncioMsg").textContent="📋 Mensaje copiado. Pégalo en WhatsApp para pedir informes.";}
+  toast("🏪 ¡Va! Mensaje listo para enviar");
+}
+
+
+/* ===== Mapa gratis (OpenStreetMap) + satelite + GPS en vivo ===== */
+var map=null, capaCalles=null, capaSat=null, satOn=false, miMarca=null, busMarca=null, busTrail=null, liveWatch=null, livePos=null, liveTrip=[], liveRoute=null;
+function initMap(){
+  if(map||typeof L==="undefined")return;
+  map=L.map("map").setView([22.25,-97.85],12);
+  capaCalles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
+  capaSat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri, Maxar, Earthstar Geographics"});
+  capaCalles.addTo(map);
+  reports.filter(function(r){return r.lat}).slice(0,20).forEach(function(r){
+    L.marker([r.lat,r.lng]).addTo(map).bindPopup("<b>"+r.routeName+"</b><br>"+r.type+"<br>"+timeAgo(r.ts));
+  });
+}
+function toggleSatelite(){
+  initMap(); if(!map){toast("El mapa necesita internet la primera vez 📶");return}
+  satOn=!satOn;
+  if(satOn){map.removeLayer(capaCalles);capaSat.addTo(map);document.getElementById("satBtn").textContent="🗺️ Calles"}
+  else{map.removeLayer(capaSat);capaCalles.addTo(map);document.getElementById("satBtn").textContent="🛰️ Satélite"}
+}
+function miUbicacion(cb){
+  initMap();
+  if(!navigator.geolocation){toast("Tu celular no dejó usar la ubicación 😕");return}
+  toast("📍 Buscando tu ubicación por GPS…");
+  navigator.geolocation.getCurrentPosition(function(p){
+    var lat=p.coords.latitude,lng=p.coords.longitude;
+    if(map){map.setView([lat,lng],16);
+      if(miMarca)miMarca.remove();
+      miMarca=L.circleMarker([lat,lng],{radius:11,color:"#0b5fa5",weight:3,fillColor:"#ffd23f",fillOpacity:1}).addTo(map).bindPopup("📍 Aquí estás tú").openPopup();
+      L.circle([lat,lng],{radius:p.coords.accuracy||30,color:"#0b5fa5",weight:1,fillOpacity:.12}).addTo(map);
+    }
+    toast("✅ Ya te encontré en el mapa");beep(1);
+    if(cb)cb(lat,lng);
+  },function(){toast("No se pudo ubicar. Revisa el permiso de ubicación 🙏")},{enableHighAccuracy:true,timeout:15000});
+}
+function paradasCercanas(){
+  miUbicacion(function(lat,lng){
+    var box=document.getElementById("paradasRes");
+    box.innerHTML='<p class="muted">Buscando paradas cercanas en el mapa público…</p>';
+    var q='[out:json][timeout:20];(node["highway"="bus_stop"](around:1200,'+lat+','+lng+');node["public_transport"="platform"](around:1200,'+lat+','+lng+'););out body 40;';
+    fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(q)})
+    .then(function(r){return r.json()})
+    .then(function(d){
+      var stops=(d.elements||[]).map(function(e){
+        return {name:(e.tags&&e.tags.name)||"Parada de camión",lat:e.lat,lng:e.lon,
+                dist:Math.round(distM(lat,lng,e.lat,e.lon))};
+      }).sort(function(a,b){return a.dist-b.dist}).slice(0,8);
+      if(!stops.length){box.innerHTML='<p>Todavía no hay paradas marcadas cerca en el mapa público. <b>Por confirmar</b> con vecinos de tu colonia.</p>';return}
+      stops.forEach(function(st){
+        if(map)L.marker([st.lat,st.lng]).addTo(map).bindPopup("🚏 "+st.name+"<br>a "+st.dist+" m de ti");
+      });
+      box.innerHTML='<p style="margin-top:10px"><b>🚏 Paradas más cercanas:</b></p>'+stops.map(function(st){
+        return '<div class="stop"><span>🚏 '+st.name+'<br><span class="muted">a '+st.dist+' m · '+
+          Math.max(1,Math.round(st.dist/80))+' min caminando</span></span>'+
+          '<a href="https://www.google.com/maps/dir/?api=1&destination='+st.lat+','+st.lng+'&travelmode=walking" target="_blank" rel="noopener"><button>Cómo llegar</button></a></div>';
+      }).join("");
+      speak("La parada más cercana está a "+stops[0].dist+" metros.");
+    })
+    .catch(function(){box.innerHTML='<p>No se pudo cargar el mapa público ahorita. Revisa tu internet y prueba otra vez 📶</p>'});
+  });
+}
+function googleMapsRuta(){
+  var q=encodeURIComponent(current.name+" Tampico Tamaulipas");
+  window.open("https://www.google.com/maps/search/?api=1&query="+q,"_blank");
+}
+function toggleLive(){
+  var btn=document.getElementById("liveBtn");
+  if(liveWatch!==null){
+    navigator.geolocation.clearWatch(liveWatch);liveWatch=null;
+    guardarViajeAprendido();
+    if(btn)btn.textContent="Activar mi GPS en vivo";
+    toast("GPS en vivo apagado. Gracias por ayudar 💪");return;
+  }
+  if(!navigator.geolocation){toast("Tu celular no dejó usar la ubicación 😕");return}
+  liveRoute=current;liveTrip=[];
+  closeRoute();go("inicio");initMap();
+  toast("🛰️ Tu GPS en vivo está encendido");
+  speak("GPS en vivo encendido. Tu camión se mueve en el mapa.");
+  points+=20;save("points",points);renderRoutes();
+  liveWatch=navigator.geolocation.watchPosition(function(p){
+    livePos={lat:p.coords.latitude,lng:p.coords.longitude,speed:p.coords.speed};
+    liveTrip.push({lat:livePos.lat,lng:livePos.lng,kmh:p.coords.speed?Math.round(p.coords.speed*3.6):0,ts:Date.now()});
+    var kmh=p.coords.speed?Math.round(p.coords.speed*3.6):0;
+    publicarVivo();
+    document.getElementById("liveInfo").innerHTML="🚌 <b>Vas en el camión</b> · velocidad aprox. "+kmh+" km/h · tu posición se mueve en el mapa en vivo.";
+    if(map){
+      if(!busMarca){busMarca=L.marker([livePos.lat,livePos.lng]).addTo(map).bindPopup("🚌 Tu camión en vivo");
+        busTrail=L.polyline([],{color:"#ff8a00",weight:5}).addTo(map);map.setView([livePos.lat,livePos.lng],16);}
+      busMarca.setLatLng([livePos.lat,livePos.lng]);
+      busTrail.addLatLng([livePos.lat,livePos.lng]);
+      map.panTo([livePos.lat,livePos.lng]);
+    }
+  },function(){toast("Se perdió la señal GPS 😕")},{enableHighAccuracy:true,maximumAge:3000});
+}
+function compartirVivo(){
+  function enviar(lat,lng){
+    var txt="🚌 Voy en el camión "+current.name+" y viene por aquí: https://www.google.com/maps?q="+lat+","+lng+" · ¿Dónde viene mi camión? © Héctor Valencia";
+    if(navigator.share)navigator.share({text:txt}).catch(function(){});
+    else if(navigator.clipboard){navigator.clipboard.writeText(txt);toast("📋 Copiado, pégalo en WhatsApp")}
+  }
+  if(livePos)enviar(livePos.lat,livePos.lng);
+  else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(
+    function(p){enviar(p.coords.latitude,p.coords.longitude)},
+    function(){toast("Activa tu ubicación para compartir 🙏")},{enableHighAccuracy:true,timeout:10000});
+}
+
+
+/* ===== Radar inteligente: prediccion de llegada + aprendizaje de rutas ===== */
+function confianza(ts){
+  var min=(Date.now()-ts)/60000;
+  if(min<3)return{pct:95,txt:"muy alta 🟢"};
+  if(min<10)return{pct:75,txt:"alta 🟢"};
+  if(min<25)return{pct:50,txt:"media 🟡"};
+  return{pct:25,txt:"baja 🔴, falta un reporte nuevo"};
+}
+function radar(){
+  miUbicacion(function(lat,lng){
+    var box=document.getElementById("radarRes");
+    var vel=18; /* km/h tipica urbana con paradas, estimado honesto */
+    var filas=ROUTES.map(function(r){
+      var lr=null;
+      for(var i=0;i<reports.length;i++)if(reports[i].route===r.id&&reports[i].lat){lr=reports[i];break}
+      var rv=remoteLive[r.id];
+      if(rv&&Date.now()-rv.ts<90000){
+        var dv=distM(lat,lng,rv.lat,rv.lng);
+        var mv=Math.max(1,Math.round((dv/1000)/18*60));
+        return {r:r,mins:mv,html:"🛰️ <b>Camión en vivo de un vecino</b> · a "+(dv<1000?Math.round(dv)+" m":(dv/1000).toFixed(1)+" km")+" · llega en aprox. <b>"+mv+" min</b> · confianza 100% 🟢"};
+      }
+      if(livePos&&liveRoute&&liveRoute.id===r.id){
+        var d0=distM(lat,lng,livePos.lat,livePos.lng);
+        return {r:r,html:"🛰️ <b>En vivo ahora</b> · a "+Math.round(d0)+" m de ti · confianza 100% 🟢"};
+      }
+      if(!lr)return {r:r,html:"Sin señal todavía 🔴 · sé el primero en reportar o viajar con GPS en vivo"};
+      var d=distM(lat,lng,lr.lat,lr.lng);
+      var mins=Math.max(1,Math.round((d/1000)/vel*60));
+      var c=confianza(lr.ts);
+      return {r:r,mins:mins,html:"⏱️ Llega en aprox. <b>"+mins+" min</b> (entre "+Math.max(1,mins-3)+" y "+(mins+4)+") · último reporte "+timeAgo(lr.ts)+" a "+(d<1000?Math.round(d)+" m":(d/1000).toFixed(1)+" km")+" · confianza "+c.pct+"% "+c.txt};
+    });
+    box.innerHTML='<p style="margin-top:12px"><b>🧠 Así viene cada ruta hacia ti:</b></p>'+filas.map(function(f){
+      return '<div class="report" style="border-left-color:'+f.r.color+'"><b>'+f.r.icon+' '+f.r.name+'</b><br>'+f.html+'</div>';
+    }).join("")+'<p class="muted">Estimación con velocidad típica de 18 km/h. Con un vecino viajando con GPS en vivo, la llegada se vuelve exacta.</p>';
+    var mejor=filas.filter(function(f){return f.mins}).sort(function(a,b){return a.mins-b.mins})[0];
+    if(mejor)speak("El camión más cercano es "+mejor.r.name+", llega en aproximadamente "+mejor.mins+" minutos.");
+  });
+}
+function guardarViajeAprendido(){
+  if(!liveRoute||liveTrip.length<5)return;
+  var trips=load("trips",{});
+  if(!trips[liveRoute.id])trips[liveRoute.id]=[];
+  trips[liveRoute.id].push({ts:Date.now(),pts:liveTrip});
+  trips[liveRoute.id]=trips[liveRoute.id].slice(-10);
+  save("trips",trips);
+  var paradas=liveTrip.filter(function(p){return p.kmh<=4}).length;
+  toast("🧠 Ruta aprendida: "+liveTrip.length+" puntos GPS y "+paradas+" posibles paradas");
+  speak("Viaje guardado. La app aprendió esta ruta.");
+  dibujarRutasAprendidas();
+}
+function dibujarRutasAprendidas(){
+  if(!map)return;
+  var trips=load("trips",{});
+  ROUTES.forEach(function(r){
+    (trips[r.id]||[]).slice(-1).forEach(function(t){
+      L.polyline(t.pts.map(function(p){return [p.lat,p.lng]}),{color:r.color,weight:6,opacity:.85})
+        .addTo(map).bindPopup("🧠 Ruta aprendida: "+r.name);
+      t.pts.filter(function(p){return p.kmh<=4}).forEach(function(p){
+        L.circleMarker([p.lat,p.lng],{radius:6,color:r.color,fillColor:"#fff",fillOpacity:1})
+          .addTo(map).bindPopup("🚏 Posible parada de "+r.name);
+      });
+    });
+  });
+}
+function preguntarVoz(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var box=document.getElementById("vozRes");
+  if(!SR){box.textContent="Tu navegador no deja escuchar voz aquí; escribe tu destino arriba 🙂";return}
+  var rec=new SR();rec.lang="es-MX";
+  box.textContent="🎙️ Te escucho… di por ejemplo: «Borreguera» o «Altamira»";
+  rec.onresult=function(e){
+    var txt=e.results[0][0].transcript;
+    box.textContent="Dijiste: «"+txt+"»";
+    document.getElementById("destino").value=txt;
+    buscarDestino();radar();
+  };
+  rec.onerror=function(){box.textContent="No te escuché bien, prueba otra vez 🎙️"};
+  rec.start();
+}
+
+
+/* ===== Canal vecinal en vivo (gratis, sin registro) =====
+   Reportes y GPS se comparten entre todos los que abran la app.
+   Solo se comparte lo que el vecino activa, sin nombre ni telefono. */
+var APP_URL="https://elthorvalencia-collab.github.io/donde-viene-mi-camion-app/";
+var canal=null, remoteLive={}, remoteMarkers={}, ultimoEnvioVivo=0;
+var sesion="v"+Math.random().toString(36).slice(2,10);
+function enZona(lat,lng){return lat>21.9&&lat<22.6&&lng>-98.2&&lng<-97.5}
+function conectarCanal(){
+  var est=document.getElementById("canalEstado");
+  if(typeof mqtt==="undefined"){est.innerHTML='<span class="tag">Sin conexión vecinal ahorita; la app sigue funcionando en tu celular</span>';return}
+  try{
+    canal=mqtt.connect("wss://broker.emqx.io:8084/mqtt",{clientId:"dvmc-"+sesion,clean:true,connectTimeout:8000});
+    canal.on("connect",function(){
+      canal.subscribe("dvmc/hectorvalencia/tampico/v1/#");
+      est.innerHTML='<span class="tag ok">🟢 Vecinos conectados en vivo</span>';
+    });
+    canal.on("message",function(topic,payload){
+      try{
+        var m=JSON.parse(payload.toString());
+        if(!m||m.sesion===sesion)return;
+        if(topic.indexOf("/reporte/")>0&&m.route&&m.type&&m.ts&&Date.now()-m.ts<6*3600*1000){
+          if(m.lat&&!enZona(m.lat,m.lng))return;
+          var existe=reports.some(function(r){return r.ts===m.ts&&r.route===m.route});
+          if(!existe){
+            reports.unshift(m);reports=reports.slice(0,100);save("reports",reports);
+            renderRoutes();renderFeed();
+            toast("📣 Nuevo reporte: "+m.routeName);
+            if(map&&m.lat)L.marker([m.lat,m.lng]).addTo(map).bindPopup("<b>"+m.routeName+"</b><br>"+m.type);
+          }
+        }
+        if(topic.indexOf("/vivo/")>0&&m.route&&enZona(m.lat,m.lng)&&Date.now()-m.ts<90000){
+          remoteLive[m.route]=m;
+          if(map){
+            if(!remoteMarkers[m.route])remoteMarkers[m.route]=L.marker([m.lat,m.lng]).addTo(map);
+            remoteMarkers[m.route].setLatLng([m.lat,m.lng])
+              .bindPopup("🚌 Camión en vivo · "+(m.routeName||m.route)+"<br>"+(m.kmh||0)+" km/h");
+          }
+        }
+      }catch(e){}
+    });
+    canal.on("error",function(){est.innerHTML='<span class="tag">Canal vecinal pausado; la app sigue en tu celular</span>'});
+  }catch(e){est.innerHTML='<span class="tag">Canal vecinal pausado; la app sigue en tu celular</span>'}
+}
+function publicarReporte(rep){
+  if(canal&&canal.connected){
+    var m={route:rep.route,routeName:rep.routeName,type:rep.type,place:rep.place,ts:rep.ts,lat:rep.lat,lng:rep.lng,sesion:sesion};
+    canal.publish("dvmc/hectorvalencia/tampico/v1/reporte/"+rep.route,JSON.stringify(m),{retain:true,qos:0});
+  }
+}
+function publicarVivo(){
+  if(!canal||!canal.connected||!livePos||!liveRoute)return;
+  if(Date.now()-ultimoEnvioVivo<8000)return;
+  ultimoEnvioVivo=Date.now();
+  var m={route:liveRoute.id,routeName:liveRoute.name,lat:livePos.lat,lng:livePos.lng,
+         kmh:livePos.speed?Math.round(livePos.speed*3.6):0,ts:Date.now(),sesion:sesion};
+  canal.publish("dvmc/hectorvalencia/tampico/v1/vivo/"+liveRoute.id,JSON.stringify(m),{retain:false,qos:0});
+}
+function invitar(){
+  var txt="🚌 ¿Dónde viene mi camión?\nSabe qué camión tomar en Tampico, Madero y Altamira, dónde esperarlo y cuándo llega, con mapa en vivo y reportes de vecinos. Gratis y fácil para cualquier edad:\n"+APP_URL+"\n© Héctor Valencia";
+  if(navigator.share){navigator.share({title:"¿Dónde viene mi camión?",text:txt,url:APP_URL}).catch(function(){})}
+  else if(navigator.clipboard){navigator.clipboard.writeText(txt);
+    document.getElementById("invitarMsg").textContent="📋 Mensaje copiado. Pégalo en WhatsApp o Facebook y llega a más vecinos.";}
+}
+var installPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();installPrompt=e});
+function instalarApp(){
+  if(installPrompt){installPrompt.prompt();installPrompt=null;return}
+  toast("En Chrome toca ⋮ y luego «Instalar app». En iPhone: Compartir → Agregar a pantalla de inicio 📲");
+}
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+
+renderRoutes();renderMinChips();renderFeed();conectarCanal();
+setTimeout(function(){initMap();dibujarRutasAprendidas()},400);
+</script>
+</body>
+</html>
