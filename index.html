@@ -94,6 +94,29 @@
     </div>
 
     <div class="card">
+      <h2>🌎 Tu ciudad y tu idioma</h2>
+      <p id="ciudadInfo"><span class="tag">Detectando tu región…</span></p>
+      <p class="muted">La app se adapta a donde estés: detecta tu municipio, ciudad y país, y se traduce sola al idioma de tu celular.</p>
+      <button class="big blue" onclick="detectarCiudad()">📍 Detectar dónde estoy</button>
+      <div style="height:10px"></div>
+      <input type="text" id="buscarCiudad" placeholder="🔎 Buscar otra ciudad o país…">
+      <div style="height:10px"></div>
+      <div class="row">
+        <button class="big ghost" onclick="buscarCiudadMundo()">Ir a esa ciudad</button>
+        <select id="langSel" onchange="cambiarIdioma(this.value)" aria-label="Idioma">
+          <option value="auto">🌐 Automático</option>
+          <option value="es">🇲🇽 Español</option>
+          <option value="en">🇺🇸 English</option>
+          <option value="pt">🇧🇷 Português</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="it">🇮🇹 Italiano</option>
+        </select>
+      </div>
+      <p class="muted" id="ciudadMsg"></p>
+    </div>
+
+    <div class="card">
       <h2>📣 Para todo el barrio</h2>
       <p id="canalEstado"><span class="tag">Conectando con los vecinos…</span></p>
       <p class="muted">Los reportes y el GPS en vivo ya se comparten entre todos los que abran la app. Entre más vecinos la usen, más exacto sabe dónde viene cada camión. Tu ubicación solo se comparte cuando tú activas un reporte o el GPS en vivo, sin tu nombre.</p>
@@ -150,6 +173,15 @@
     <input type="text" id="filtro" placeholder="🔎 Buscar ruta…" oninput="renderRoutes()" style="margin-bottom:12px">
     <div id="routes"></div>
     <p class="muted">Toca una ruta para ver dónde esperarla, reportar que ya pasó y poner tu aviso de bajada. Toca la ⭐ para guardarla como favorita.</p>
+    <div class="card">
+      <h2>➕ Agrega una ruta de tu ciudad</h2>
+      <p class="muted">¿Tu ruta no está? Agrégala y se comparte con los vecinos de tu ciudad. Así la app crece municipio por municipio, país por país.</p>
+      <input type="text" id="nuevaRuta" placeholder="Nombre de la ruta. Ejemplo: Centro – Universidad">
+      <div style="height:10px"></div>
+      <input type="text" id="nuevaRutaCiudad" placeholder="Ciudad y país. Ejemplo: Reynosa, México">
+      <div style="height:10px"></div>
+      <button class="big green" onclick="agregarRuta()">Agregar y compartir mi ruta</button>
+    </div>
   </section>
 
   <!-- REPORTES -->
@@ -198,7 +230,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v2.1 · Para todo Tampico, Madero y Altamira<br>
+    ¿Dónde viene mi camión? v3.0 · Para tu ciudad, en tu idioma<br>
     © 2026 Héctor Valencia · Todos los derechos reservados
   </footer>
 </div>
@@ -224,6 +256,7 @@ var ROUTES=[
  {id:"urban-tampico-altamira",name:"Urban Tampico – Altamira",zone:"Tampico – Altamira",color:"#0b5fa5",icon:"🚐",letrero:"Urban Tampico – Altamira",info:"Urban (Transpaís) · Tampico – Altamira"},
  {id:"kehoe-flores",name:"Kehoe Flores",zone:"Zona conurbada",color:"#2e9e44",icon:"🚌",letrero:"Kehoe Flores",info:"Ruta 32 · Madero – Heriberto Kehoe – Las Flores"}
 ];
+try{JSON.parse(localStorage.getItem("dvmc_customRoutes")||"[]").forEach(function(r){ROUTES.push(r)})}catch(e){}
 var REPORT_TYPES=["Ya pasó por aquí ✅","Viene lleno 😅","Tarda mucho 🐢","No ha pasado todavía ⏳","Pasó vacío, súbete 🏃"];
 
 function load(k,d){try{var v=localStorage.getItem("dvmc_"+k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -671,6 +704,10 @@ function conectarCanal(){
             if(map&&m.lat)L.marker([m.lat,m.lng]).addTo(map).bindPopup("<b>"+m.routeName+"</b><br>"+m.type);
           }
         }
+        if(topic.indexOf("/ruta-nueva")>0&&m.id&&m.name&&!ROUTES.some(function(r){return r.id===m.id})){
+          ROUTES.push(m);guardarCustom();renderRoutes();
+          toast("➕ Nueva ruta de un vecino: "+m.name);
+        }
         if(topic.indexOf("/vivo/")>0&&m.route&&enZona(m.lat,m.lng)&&Date.now()-m.ts<90000){
           remoteLive[m.route]=m;
           if(map){
@@ -714,7 +751,102 @@ if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   navigator.serviceWorker.register("sw.js").catch(function(){});
 }
 
-renderRoutes();renderMinChips();renderFeed();conectarCanal();
+
+/* ===== Tu ciudad, tu pais y tu idioma ===== */
+var miCiudad=load("ciudad",null);
+function guardarCustom(){
+  save("customRoutes",ROUTES.filter(function(r){return r.custom}));
+}
+function mostrarCiudad(){
+  var el=document.getElementById("ciudadInfo");
+  if(miCiudad)el.innerHTML='<span class="tag ok">📍 '+miCiudad.nombre+'</span>';
+  else el.innerHTML='<span class="tag">Tampico · Ciudad Madero · Altamira, México</span>';
+}
+function aplicarCiudad(nombre,lat,lng){
+  miCiudad={nombre:nombre,lat:lat,lng:lng};save("ciudad",miCiudad);mostrarCiudad();
+  initMap();if(map)map.setView([lat,lng],13);
+  var dTampico=distM(lat,lng,22.25,-97.85);
+  document.getElementById("ciudadMsg").textContent=dTampico<60000?
+    "Estás en la zona de Tampico: tus 6 rutas ya están listas abajo. 🚌":
+    "Estás en "+nombre+". Las paradas cercanas y el mapa ya funcionan ahí; agrega las rutas de tu ciudad abajo y compártelas con tus vecinos. 🌎";
+}
+function detectarCiudad(){
+  if(!navigator.geolocation){toast("Tu celular no dejó usar la ubicación 😕");return}
+  toast("📍 Detectando tu ciudad…");
+  navigator.geolocation.getCurrentPosition(function(p){
+    var lat=p.coords.latitude,lng=p.coords.longitude;
+    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+lat+"&lon="+lng+"&zoom=10&accept-language="+idiomaActual())
+    .then(function(r){return r.json()})
+    .then(function(d){
+      var a=d.address||{};
+      var nombre=[a.city||a.town||a.village||a.municipality||a.county,a.state,a.country].filter(Boolean).join(", ");
+      aplicarCiudad(nombre||"Tu ubicación",lat,lng);
+      toast("📍 Estás en "+(nombre||"tu ubicación"));
+    })
+    .catch(function(){aplicarCiudad("Tu ubicación",lat,lng)});
+  },function(){toast("No se pudo ubicar. Revisa el permiso de ubicación 🙏")},{enableHighAccuracy:true,timeout:15000});
+}
+function buscarCiudadMundo(){
+  var q=document.getElementById("buscarCiudad").value.trim();
+  if(!q){toast("Escribe una ciudad o país 🙂");return}
+  toast("🔎 Buscando "+q+"…");
+  fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language="+idiomaActual()+"&q="+encodeURIComponent(q))
+  .then(function(r){return r.json()})
+  .then(function(d){
+    if(!d.length){toast("No encontré esa ciudad 😕");return}
+    aplicarCiudad(d[0].display_name.split(",").slice(0,3).join(","),parseFloat(d[0].lat),parseFloat(d[0].lon));
+    go("inicio");document.getElementById("map").scrollIntoView({behavior:"smooth"});
+  })
+  .catch(function(){toast("No se pudo buscar ahorita 📶")});
+}
+function agregarRuta(){
+  var name=document.getElementById("nuevaRuta").value.trim();
+  var ciudad=document.getElementById("nuevaRutaCiudad").value.trim()||(miCiudad?miCiudad.nombre:"Mi ciudad");
+  if(!name){toast("Escribe el nombre de tu ruta 🙂");return}
+  var colores=["#ff8a00","#0aa06e","#7b3fe4","#e63950","#0b5fa5","#2e9e44"];
+  var r={id:"custom-"+Date.now().toString(36),name:name,zone:ciudad,
+         color:colores[ROUTES.length%colores.length],icon:"🚌",letrero:name,
+         info:"Ruta agregada por vecinos de "+ciudad+" · por confirmar",custom:true};
+  ROUTES.push(r);guardarCustom();renderRoutes();
+  if(canal&&canal.connected)canal.publish("dvmc/hectorvalencia/tampico/v1/ruta-nueva",JSON.stringify(r),{retain:true,qos:0});
+  points+=15;save("points",points);renderRoutes();
+  toast("➕ Ruta agregada y compartida. +15 puntos");beep(2);
+  document.getElementById("nuevaRuta").value="";
+  openRoute(r.id);
+}
+
+/* Traduccion automatica segun region/idioma del celular */
+var I18N={
+en:{"¿Dónde viene mi camión?":"Where is my bus?","Tampico · Ciudad Madero · Altamira — explicado fácil, para cualquier edad.":"Your city, explained simply, for every age.","Tu ciudad y tu idioma":"Your city and your language","Detectando tu región…":"Detecting your region…","La app se adapta a donde estés: detecta tu municipio, ciudad y país, y se traduce sola al idioma de tu celular.":"The app adapts to where you are: it detects your city and country and translates itself to your phone language.","📍 Detectar dónde estoy":"📍 Detect where I am","Ir a esa ciudad":"Go to that city","Para todo el barrio":"For the whole neighborhood","Invitar vecinos":"Invite neighbors","Instalar app":"Install app","¿A dónde vas?":"Where are you going?","Buscar mi camión":"Find my bus","Mapa en vivo":"Live map","Mi ubicación":"My location","Satélite":"Satellite","Paradas cerca de mí":"Stops near me","Radar inteligente":"Smart radar","Calcular llegada a mi ubicación":"Calculate arrival to my location","Pregúntale a la app con tu voz":"Ask the app with your voice","Puntos de vecino ayudador":"Helpful neighbor points","Tus rutas":"Your routes","Agrega una ruta de tu ciudad":"Add a route from your city","Agregar y compartir mi ruta":"Add and share my route","Reportes de vecinos":"Neighbor reports","Mi aviso de bajada":"My stop alert","Ofertas cerca de tu parada":"Offers near your stop","Rutas":"Routes","Reportes":"Reports","Mi aviso":"My alert","Negocios":"Businesses","Sin reportes todavía":"No reports yet","Todos los derechos reservados":"All rights reserved"},
+pt:{"¿Dónde viene mi camión?":"Onde está meu ônibus?","Tu ciudad y tu idioma":"Sua cidade e seu idioma","📍 Detectar dónde estoy":"📍 Detectar onde estou","Ir a esa ciudad":"Ir para essa cidade","Para todo el barrio":"Para todo o bairro","Invitar vecinos":"Convidar vizinhos","Instalar app":"Instalar app","¿A dónde vas?":"Para onde você vai?","Buscar mi camión":"Buscar meu ônibus","Mapa en vivo":"Mapa ao vivo","Mi ubicación":"Minha localização","Satélite":"Satélite","Paradas cerca de mí":"Paradas perto de mim","Radar inteligente":"Radar inteligente","Tus rutas":"Suas rotas","Agrega una ruta de tu ciudad":"Adicione uma rota da sua cidade","Agregar y compartir mi ruta":"Adicionar e compartilhar minha rota","Reportes de vecinos":"Relatos de vizinhos","Mi aviso de bajada":"Meu aviso de descida","Rutas":"Rotas","Reportes":"Relatos","Mi aviso":"Meu aviso","Negocios":"Negócios","Sin reportes todavía":"Sem relatos ainda","Todos los derechos reservados":"Todos os direitos reservados"},
+fr:{"¿Dónde viene mi camión?":"Où est mon bus ?","Tu ciudad y tu idioma":"Ta ville et ta langue","📍 Detectar dónde estoy":"📍 Détecter où je suis","Ir a esa ciudad":"Aller dans cette ville","Para todo el barrio":"Pour tout le quartier","Invitar vecinos":"Inviter les voisins","Instalar app":"Installer l'app","¿A dónde vas?":"Où vas-tu ?","Buscar mi camión":"Trouver mon bus","Mapa en vivo":"Carte en direct","Mi ubicación":"Ma position","Satélite":"Satellite","Paradas cerca de mí":"Arrêts près de moi","Radar inteligente":"Radar intelligent","Tus rutas":"Tes lignes","Agrega una ruta de tu ciudad":"Ajoute une ligne de ta ville","Agregar y compartir mi ruta":"Ajouter et partager ma ligne","Reportes de vecinos":"Signalements des voisins","Mi aviso de bajada":"Mon alerte d'arrêt","Rutas":"Lignes","Reportes":"Signalements","Mi aviso":"Mon alerte","Negocios":"Commerces","Sin reportes todavía":"Aucun signalement","Todos los derechos reservados":"Tous droits réservés"},
+de:{"¿Dónde viene mi camión?":"Wo ist mein Bus?","Tu ciudad y tu idioma":"Deine Stadt und Sprache","📍 Detectar dónde estoy":"📍 Standort erkennen","Ir a esa ciudad":"Zu dieser Stadt","Invitar vecinos":"Nachbarn einladen","Instalar app":"App installieren","¿A dónde vas?":"Wohin fährst du?","Buscar mi camión":"Meinen Bus finden","Mapa en vivo":"Live-Karte","Mi ubicación":"Mein Standort","Satélite":"Satellit","Paradas cerca de mí":"Haltestellen in der Nähe","Tus rutas":"Deine Linien","Agrega una ruta de tu ciudad":"Linie deiner Stadt hinzufügen","Agregar y compartir mi ruta":"Linie hinzufügen und teilen","Rutas":"Linien","Reportes":"Meldungen","Mi aviso":"Mein Alarm","Negocios":"Geschäfte","Sin reportes todavía":"Noch keine Meldungen","Todos los derechos reservados":"Alle Rechte vorbehalten"},
+it:{"¿Dónde viene mi camión?":"Dov'è il mio autobus?","Tu ciudad y tu idioma":"La tua città e lingua","📍 Detectar dónde estoy":"📍 Rileva dove sono","Ir a esa ciudad":"Vai in quella città","Invitar vecinos":"Invita i vicini","Instalar app":"Installa l'app","¿A dónde vas?":"Dove vai?","Buscar mi camión":"Trova il mio autobus","Mapa en vivo":"Mappa dal vivo","Mi ubicación":"La mia posizione","Satélite":"Satellite","Paradas cerca de mí":"Fermate vicino a me","Tus rutas":"Le tue linee","Agrega una ruta de tu ciudad":"Aggiungi una linea della tua città","Agregar y compartir mi ruta":"Aggiungi e condividi la mia linea","Rutas":"Linee","Reportes":"Segnalazioni","Mi aviso":"Il mio avviso","Negocios":"Attività","Sin reportes todavía":"Nessuna segnalazione","Todos los derechos reservados":"Tutti i diritti riservati"}
+};
+function idiomaActual(){
+  var sel=load("idioma","auto");
+  if(sel&&sel!=="auto")return sel;
+  return (navigator.language||"es").slice(0,2).toLowerCase();
+}
+function cambiarIdioma(v){save("idioma",v);location.reload()}
+function traducir(){
+  var lang=idiomaActual();
+  var sel=document.getElementById("langSel");if(sel)sel.value=load("idioma","auto");
+  document.documentElement.lang=lang;
+  if(lang==="es"||!I18N[lang])return;
+  var dict=I18N[lang];
+  var claves=Object.keys(dict).sort(function(a,b){return b.length-a.length});
+  var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  var nodos=[];while(walker.nextNode())nodos.push(walker.currentNode);
+  nodos.forEach(function(n){
+    var t=n.nodeValue;
+    claves.forEach(function(k){if(t.indexOf(k)>=0)t=t.split(k).join(dict[k])});
+    n.nodeValue=t;
+  });
+  document.title=dict["¿Dónde viene mi camión?"]||document.title;
+}
+
+renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();
 setTimeout(function(){initMap();dibujarRutasAprendidas()},400);
 </script>
 </body>
