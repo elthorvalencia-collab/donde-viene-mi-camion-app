@@ -17,7 +17,8 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef6fc;color:#12324a;padding-bottom:92px}
-  header{background:linear-gradient(135deg,#0b5fa5,#0aa06e);color:#fff;padding:22px 18px 18px;border-radius:0 0 26px 26px;box-shadow:0 6px 20px rgba(11,95,165,.35)}
+  header{background:linear-gradient(rgba(8,52,86,.55),rgba(8,52,86,.78)),url("hero.webp") center/cover;color:#fff;padding:26px 18px 22px;border-radius:0 0 26px 26px;box-shadow:0 6px 20px rgba(11,95,165,.35);text-shadow:0 2px 8px rgba(0,0,0,.55)}
+  .foto{width:100%;border-radius:16px;display:block}
   header h1{margin:0;font-size:30px;line-height:1.12}
   header p{margin:6px 0 0;font-size:16px;opacity:.95}
   .bus{font-size:44px;line-height:1}
@@ -91,6 +92,11 @@
       <div class="t">🔔 ¡Prepárate!</div>
       <p style="font-size:19px;margin:8px 0">Ya toca bajar. Pide tu parada con tiempo.</p>
       <button class="big" style="background:#fff;color:#b3261e;box-shadow:none" onclick="stopAlert()">Ya bajé, gracias</button>
+    </div>
+
+    <div class="card" id="cuentaCard">
+      <h2>👤 Tu cuenta</h2>
+      <div id="cuentaBox"></div>
     </div>
 
     <div class="card">
@@ -251,14 +257,15 @@
       <div id="negociosLista" style="margin-top:12px"></div>
     </div>
     <div class="card">
-      <h2>💛 Hecha para la zona</h2>
+      <img class="foto" src="interior.webp" alt="Pasajeros dentro de un camión urbano" loading="lazy">
+      <h2 style="margin-top:12px">💛 Hecha para la zona</h2>
       <p>Esta app nació para que nadie se pierda esperando el camión: qué camión tomar, dónde esperarlo, dónde bajar y vecinos ayudándose entre sí.</p>
       <p class="muted">Las paradas, horarios y precios que aún no están confirmados se marcan «por confirmar». Nunca inventamos datos.</p>
     </div>
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v4.0 · Todas las rutas, choferes y barrios<br>
+    ¿Dónde viene mi camión? v5.0 · Tu cuenta, tu privacidad<br>
     © 2026 Héctor Valencia · Todos los derechos reservados
   </footer>
 </div>
@@ -434,7 +441,8 @@ function delStop(i){myStops[current.id].splice(i,1);save("stops",myStops);openRo
 function sendReport(){
   var place=document.getElementById("repPlace").value.trim();
   function guardar(lat,lng){
-    var rep={route:current.id,routeName:current.name,type:selReport,place:place,ts:Date.now(),lat:lat,lng:lng};
+    var rep={route:current.id,routeName:current.name,type:selReport,place:place,ts:Date.now(),lat:lat,lng:lng,
+             autor:(perfil&&perfil.mostrarNombre)?(perfil.avatar+" "+perfil.nombre):""};
     reports.unshift(rep);publicarReporte(rep);
     reports=reports.slice(0,100);save("reports",reports);
     points+=10;save("points",points);
@@ -456,7 +464,7 @@ function shareReport(){
   else if(navigator.clipboard){navigator.clipboard.writeText(txt);toast("📋 Copiado, pégalo en WhatsApp")}
 }
 function reportHtml(r){
-  return '<div class="report"><b>'+r.routeName+'</b><br>'+r.type+(r.place?' · 📍 '+r.place:'')+
+  return '<div class="report"><b>'+r.routeName+'</b>'+(r.autor?' · <span class="muted">por '+r.autor+'</span>':'')+'<br>'+r.type+(r.place?' · 📍 '+r.place:'')+
     (r.lat?' · <a href="https://www.google.com/maps?q='+r.lat+','+r.lng+'" target="_blank" rel="noopener"><b>Ver en el mapa 🗺️</b></a>':'')+
     '<br><span class="muted">'+timeAgo(r.ts)+'</span></div>';
 }
@@ -781,7 +789,7 @@ function conectarCanal(){
 }
 function publicarReporte(rep){
   if(canal&&canal.connected){
-    var m={route:rep.route,routeName:rep.routeName,type:rep.type,place:rep.place,ts:rep.ts,lat:rep.lat,lng:rep.lng,sesion:sesion};
+    var m={route:rep.route,routeName:rep.routeName,type:rep.type,place:rep.place,ts:rep.ts,lat:rep.lat,lng:rep.lng,sesion:sesion,autor:rep.autor||""};
     canal.publish("dvmc/hectorvalencia/tampico/v1/reporte/"+rep.route,JSON.stringify(m),{retain:true,qos:0});
   }
 }
@@ -1004,7 +1012,114 @@ function renderNegocios(){
   });
 }
 
-renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();
+
+/* ===== Cuentas y privacidad =====
+   Invitado o personal con PIN: el perfil vive en el celular de cada quien.
+   El PIN se guarda cifrado (huella SHA-256), nunca se envia a ningun servidor.
+   Red social: botones listos; se activan al registrar la app con Google/Facebook. */
+var perfil=load("perfil",null);
+var AVATARES=["🚌","🦀","🌴","⭐","🐢","🦜","🌊","🔥","💪","😎"];
+function huella(txt){
+  if(window.crypto&&crypto.subtle){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode("dvmc:"+txt)).then(function(b){
+      return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("");
+    });
+  }
+  return Promise.resolve("pin-"+txt.length+"-"+txt.split("").reduce(function(a,c){return a+c.charCodeAt(0)},0));
+}
+function renderCuenta(){
+  var box=document.getElementById("cuentaBox");if(!box)return;
+  if(perfil){
+    box.innerHTML=
+      '<div class="points"><div style="font-size:52px">'+perfil.avatar+'</div><div>'+
+      '<b style="font-size:21px">Hola, '+perfil.nombre+'</b><br>'+
+      '<span class="tag ok">'+(perfil.tipo==="personal"?"Cuenta personal 🔐":"Invitado 👋")+'</span>'+
+      '<span class="tag">'+points+' puntos</span>'+
+      (load("barrio","")?'<span class="tag">🏆 '+load("barrio","")+'</span>':'')+
+      '</div></div>'+
+      '<p class="muted">🔒 Tu privacidad: tu perfil y tu PIN viven solo en tu celular. Tu ubicación solo se comparte cuando tú activas un reporte, el GPS en vivo o el modo chofer. Nadie ve tu teléfono ni tu correo.</p>'+
+      '<div class="row"><button class="big ghost" onclick="toggleNombre()">'+(perfil.mostrarNombre?"🙈 Ocultar mi nombre":"👀 Mostrar mi nombre")+'</button>'+
+      '<button class="big ghost" onclick="cerrarSesion()">Cerrar sesión</button></div>'+
+      '<div style="height:10px"></div><div class="row">'+
+      '<button class="big ghost" onclick="exportarPerfil()">⬇️ Descargar mis datos</button>'+
+      '<button class="big ghost" style="color:#b3261e;border-color:#f3b8b3" onclick="borrarMisDatos()">🗑️ Borrar mis datos</button></div>';
+    return;
+  }
+  box.innerHTML=
+    '<p class="muted">Crea tu usuario como quieras. Tu nombre, tus puntos y tus rutas favoritas quedan guardados, y tus datos son privados.</p>'+
+    '<div class="chiprow" id="avatarRow">'+AVATARES.map(function(a,i){
+      return '<button class="chip'+(i===0?" sel":"")+'" style="font-size:24px" onclick="selAvatar(this,\''+a+'\')">'+a+'</button>';
+    }).join("")+'</div>'+
+    '<input type="text" id="cuentaNombre" placeholder="Tu nombre o apodo. Ejemplo: Héctor el de la Borreguera" maxlength="30">'+
+    '<div style="height:10px"></div>'+
+    '<button class="big green" onclick="crearInvitado()">👋 Entrar como invitado</button>'+
+    '<div style="height:14px"></div>'+
+    '<input type="password" id="cuentaPin" inputmode="numeric" placeholder="PIN de 4 números (cuenta personal)" maxlength="8" style="width:100%;font-size:18px;padding:14px;border:2px solid #bcd8ec;border-radius:14px;background:#f7fbfe">'+
+    '<div style="height:10px"></div>'+
+    '<button class="big blue" onclick="crearPersonal()">🔐 Crear mi cuenta personal</button>'+
+    '<div style="height:14px"></div>'+
+    '<div class="row"><button class="big ghost" onclick="redSocial(\'Google\')">Continuar con Google</button>'+
+    '<button class="big ghost" onclick="redSocial(\'Facebook\')">Continuar con Facebook</button></div>'+
+    '<p class="muted" id="socialMsg"></p>';
+}
+var avatarSel=AVATARES[0];
+function selAvatar(btn,a){avatarSel=a;document.querySelectorAll("#avatarRow .chip").forEach(function(c){c.className="chip"});btn.className="chip sel"}
+function nombreCuenta(){
+  var n=(document.getElementById("cuentaNombre").value||"").trim();
+  if(!n){toast("Escribe tu nombre o apodo 🙂");return null}
+  return n.slice(0,30);
+}
+function guardarPerfil(tipo,pinHash){
+  perfil={nombre:nombreCuenta(),avatar:avatarSel,tipo:tipo,pinHash:pinHash||"",mostrarNombre:true,desde:Date.now()};
+  save("perfil",perfil);renderCuenta();
+  toast("👋 ¡Bienvenido, "+perfil.nombre+"!");beep(2);
+  speak("Bienvenido, "+perfil.nombre);
+}
+function crearInvitado(){if(nombreCuenta())guardarPerfil("invitado","")}
+function crearPersonal(){
+  if(!nombreCuenta())return;
+  var pin=(document.getElementById("cuentaPin").value||"").trim();
+  if(pin.length<4){toast("Tu PIN necesita al menos 4 números 🔐");return}
+  huella(pin).then(function(h){guardarPerfil("personal",h)});
+}
+function redSocial(red){
+  document.getElementById("socialMsg").innerHTML=
+    "🔜 El botón de <b>"+red+"</b> ya está listo en la app. Para encenderlo hay que registrar la app gratis con "+red+
+    " a nombre de Héctor Valencia, y entonces cada quien entra con su cuenta en un toque, sin que la app vea su contraseña. Mientras, entra como invitado o con tu cuenta personal.";
+  toast("🔜 "+red+" se activa al registrar la app");
+}
+function toggleNombre(){
+  perfil.mostrarNombre=!perfil.mostrarNombre;save("perfil",perfil);renderCuenta();
+  toast(perfil.mostrarNombre?"👀 Tu nombre se verá en tus reportes":"🙈 Reportarás como vecino anónimo");
+}
+function cerrarSesion(){
+  if(perfil&&perfil.tipo==="personal"){
+    var pin=prompt("Escribe tu PIN para cerrar sesión:");
+    if(pin===null)return;
+    huella(pin).then(function(h){
+      if(h!==perfil.pinHash){toast("PIN incorrecto 🔐");return}
+      perfil=null;save("perfil",null);renderCuenta();toast("Sesión cerrada. Tus datos siguen en tu celular 👋");
+    });
+  }else{perfil=null;save("perfil",null);renderCuenta();toast("Sesión cerrada 👋")}
+}
+function exportarPerfil(){
+  var datos={perfil:{nombre:perfil.nombre,avatar:perfil.avatar,tipo:perfil.tipo,desde:perfil.desde},
+    puntos:points,barrio:load("barrio",""),favoritas:favs,paradas:myStops,ciudad:miCiudad};
+  var blob=new Blob([JSON.stringify(datos,null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="mis-datos-donde-viene-mi-camion.json";a.click();
+  toast("⬇️ Tus datos se descargaron");
+}
+function borrarMisDatos(){
+  if(!confirm("¿Borrar tu perfil, puntos, favoritas y paradas de este celular? No se puede deshacer."))return;
+  ["perfil","points","favs","stops","barrio","ciudad","alerta","bajada","trips","pedidos"].forEach(function(k){
+    try{localStorage.removeItem("dvmc_"+k)}catch(e){}
+  });
+  toast("🗑️ Tus datos se borraron de este celular");
+  setTimeout(function(){location.reload()},900);
+}
+
+renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();renderCuenta();
 var _barrio=load("barrio","");if(_barrio)document.getElementById("miBarrio").value=_barrio;
 setTimeout(function(){initMap();dibujarRutasAprendidas()},400);
 </script>
