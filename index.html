@@ -161,7 +161,7 @@
   <img class="introLogo" src="logo.webp" alt="Logo de ¿Dónde viene mi camión?">
   <h1>¿Dónde viene mi camión?</h1>
   <p>Tampico · Ciudad Madero · Altamira</p>
-  <p><b>Héctor Valencia</b> · v8.1</p>
+  <p><b>Héctor Valencia</b> · v8.2</p>
   <button onclick="cerrarIntro()">Saltar →</button>
 </div>
 
@@ -194,7 +194,7 @@
 
     <div class="card" style="border:3px solid #ffd23f">
       <h2>🤖 Asistente inteligente</h2>
-      <p class="muted">Háblale o escríbele normal: «Voy a la Borreguera», «¿Cuál me deja en Altamira?» y te arma el plan con rutas de la lista, dónde esperar y aviso de bajada. Sin inventar horarios ni precios.</p>
+      <p class="muted">Háblale o escríbele normal: «Voy a la Borreguera», «¿Cuál me deja en Altamira?» y te arma el plan con rutas de la lista, dónde esperar y aviso de bajada. En Tampico, Ciudad Madero y Altamira el pasaje general es <b>$12 pesos</b>, tarifa oficial de Tamaulipas (preferente $9; hacia Altamira puede subir según recorrido); en otras regiones es según la publicación oficial de tu estado y queda por confirmar aquí. Sin inventar horarios.</p>
       <div class="chat" id="asistenteChat">
         <div class="burbuja bot">🚌 ¡Hola! Soy tu asistente. Dime a dónde vas y te digo qué camión buscar, paso a paso.</div>
       </div>
@@ -305,9 +305,31 @@
     </div>
 
 
+    <div class="card" style="border:3px solid #0aa06e">
+      <h2>💵 Tarifa oficial de tu región</h2>
+      <p class="muted">En <b>Tamaulipas</b> la tarifa del camión la fija el Gobierno del Estado, por medio de la <b>Subsecretaría de Transporte Público</b>, y se publica en el <b>Periódico Oficial del Estado</b>. Esta es la última tarifa oficial publicada que revisamos para Tampico, Ciudad Madero y Altamira:</p>
+      <div class="precio"><span>🚌 Tarifa general</span><b>$12 pesos</b></div>
+      <div class="precio"><span>🎟️ Tarifa preferente · adultos mayores, estudiantes y personas con discapacidad</span><b>$9 pesos</b></div>
+      <p class="muted">La tarifa preferente de estudiantes aplica de lunes a viernes con credencial escolar vigente; no aplica fines de semana, días festivos ni vacaciones, salvo aviso de la autoridad educativa.</p>
+      <div class="precio"><span>🕐 Horario ordinario, todos los días</span><b>05:00–22:00</b></div>
+      <div class="precio"><span>🌙 Fuera de ese horario</span><b>recargo hasta 20%</b></div>
+      <div class="precio"><span>🏭 Rutas hacia Altamira, según recorrido</span><b>hasta $25 pesos</b></div>
+      <div class="precio"><span>🏭 Zona industrial, según recorrido</span><b>$15–$18 pesos</b></div>
+      <p class="muted">⚠️ En rutas largas hacia Altamira y la zona industrial el precio puede ser mayor según el recorrido: <b>verifica el letrero de la unidad y pregunta al chofer antes de subirte</b>.</p>
+      <p><span class="tag ok">Fuente: Periódico Oficial de Tamaulipas, Extraordinario núm. 60, 19 de diciembre de 2025</span></p>
+      <p class="muted">Acuerdo mediante el cual se establecen las tarifas máximas para el servicio de transporte público en la modalidad de ruta del Estado de Tamaulipas. Los montos hacia Altamira y zona industrial fueron declarados por la Subsecretaría de Transporte Público y reportados en prensa local; por eso van marcados «según recorrido».</p>
+      <p class="muted"><b>Siendo honestos:</b> no hay una conexión en vivo automática con la Secretaría. La app muestra la última tarifa oficial publicada y se actualiza cuando salga una nueva publicación oficial. <b>Última revisión de esta tarifa en la app: 24 de diciembre de 2026.</b></p>
+      <p class="muted">🌎 <b>Otras ciudades y estados:</b> el precio es según la publicación oficial de tu estado y aquí queda <b>por confirmar</b> hasta revisarla; nunca inventamos tarifas de otras regiones.</p>
+      <a class="big blue enlaceLegal" href="https://po.tamaulipas.gob.mx/sumarios-2017/" target="_blank" rel="noopener">✅ Verificar tarifa oficial en el Periódico Oficial</a>
+      <div style="height:10px"></div>
+      <a class="big ghost enlaceLegal" href="https://oem.com.mx/elsoldetampico/local/a-partir-de-diciembre-aumentara-el-costo-del-transporte-publico-en-tampico-madero-y-altamira-26748550" target="_blank" rel="noopener">📰 Ver aviso de rutas a Altamira y zona industrial</a>
+      <div style="height:10px"></div>
+      <button class="big ghost" onclick="speak('Tarifa oficial en Tamaulipas: general 12 pesos. Preferente 9 pesos para adultos mayores, estudiantes con credencial y personas con discapacidad. Horario ordinario de 5 de la mañana a 10 de la noche; fuera de ese horario puede haber recargo de hasta 20 por ciento. Hacia Altamira y la zona industrial puede costar más según el recorrido: verifica el letrero.')">🔊 Escuchar la tarifa oficial</button>
+    </div>
+
     <div class="card">
       <h2>🧭 Viaje completo</h2>
-      <p class="muted">Plan camina + camión + camina, con transbordo explicado si hace falta y plan B. Paradas y horarios exactos: por confirmar.</p>
+      <p class="muted">Plan camina + camión + camina, con transbordo explicado si hace falta y plan B. Pasaje en Tampico, Ciudad Madero y Altamira: <b>$12 pesos</b> tarifa oficial de Tamaulipas (preferente $9; hacia Altamira puede subir según recorrido); en otras regiones es según la publicación oficial de tu estado y queda por confirmar aquí. Paradas y horarios exactos: por confirmar.</p>
       <input type="text" id="viajeOrigen" placeholder="¿De dónde sales? Ejemplo: Madero">
       <div style="height:10px"></div>
       <input type="text" id="viajeDestino" placeholder="¿A dónde vas? Ejemplo: Borreguera">
@@ -529,7 +551,7 @@
       <img class="foto" src="interior.webp" alt="Pasajeros dentro de un camión urbano" loading="lazy">
       <h2 style="margin-top:12px">💛 Hecha para la zona</h2>
       <p>Esta app nació para que nadie se pierda esperando el camión: qué camión tomar, dónde esperarlo, dónde bajar y vecinos ayudándose entre sí.</p>
-      <p class="muted">Las paradas, horarios y precios que aún no están confirmados se marcan «por confirmar». Nunca inventamos datos.</p>
+      <p class="muted">En la zona sur (Tampico, Ciudad Madero y Altamira) el pasaje general es <b>$12 pesos</b> y el preferente <b>$9</b>, tarifa oficial de Tamaulipas publicada en el Periódico Oficial (Extraordinario núm. 60, 19 de diciembre de 2025). En otras ciudades y estados el precio es según la publicación oficial de ese estado y aquí se marca «por confirmar». Las paradas y horarios aún están por confirmar. Nunca inventamos datos.</p>
     </div>
   </section>
 
@@ -549,6 +571,7 @@
       <details><summary>⚙️ Cómo funciona</summary>
         <ul>
           <li><b>Rutas:</b> lista de rutas conocidas de la zona y rutas que los vecinos agregan. Lo no confirmado se marca «por confirmar».</li>
+          <li><b>Pasaje:</b> en Tampico, Ciudad Madero y Altamira (zona sur de Tamaulipas) cuesta <b>$12 pesos</b> general y <b>$9 preferente</b>, tarifa oficial publicada en el Periódico Oficial de Tamaulipas, Extraordinario núm. 60 del 19 de diciembre de 2025 (última revisión en la app: 24 de diciembre de 2026; sin conexión en vivo automática con la Secretaría). Hacia Altamira hasta $25 y zona industrial $15–$18 según recorrido, verifica el letrero. En otras ciudades y estados el precio es según la publicación oficial de ese estado y aquí queda «por confirmar».</li>
           <li><b>Mapa:</b> mapa gratis con vista satélite, tu ubicación si tú la activas y paradas cercanas del mapa público.</li>
           <li><b>GPS vecinal tipo Waze:</b> cuando un pasajero o chofer activa «Voy en este camión» o el modo chofer, su celular se vuelve el GPS de ese camión y los demás lo ven en vivo.</li>
           <li><b>Cerebro de rutas:</b> aprende de tus viajes y reportes guardados en tu celular para estimar cómo viene una ruta a esta hora. Si no hay datos, lo dice derecho.</li>
@@ -572,6 +595,7 @@
           <li><b>NWS (api.weather.gov):</b> alertas oficiales del clima cuando estás en Estados Unidos.</li>
           <li><b>Canal vecinal:</b> reportes, GPS en vivo, riesgos, negocios y salas familiares que comparten los propios usuarios.</li>
           <li><b>Vecinos y choferes:</b> rutas agregadas, reportes y ubicaciones que cada quien decide compartir.</li>
+          <li><b>Periódico Oficial de Tamaulipas y Subsecretaría de Transporte Público:</b> tarifa oficial del pasaje (Extraordinario núm. 60, 19 de diciembre de 2025; última revisión en la app: 24 de diciembre de 2026). Sin conexión en vivo automática: se actualiza al salir nueva publicación oficial.</li>
         </ul>
         <p>Los datos de terceros pueden tardar, fallar o cambiar. Confirma siempre el letrero del camión antes de subirte.</p>
       </details>
@@ -595,7 +619,7 @@
       <details><summary>🏪 Negocios, cupones y precios</summary>
         <p>Los negocios cerca de paradas pueden anunciar ofertas y cupones. Cada negocio es responsable de su oferta: si el beneficio no está confirmado, se marca <b>«beneficio por confirmar»</b> y debes confirmarlo en el negocio antes de pagar.</p>
         <p>La app es gratis para los pasajeros en esta etapa de prueba. El precio de anuncio para negocios está <b>por confirmar</b>, pensado justo y accesible para la zona, poquito a poco. Si algún día hay cobros, se avisará antes, con precio claro, y nadie pagará sin aceptarlo.</p>
-        <p>Los precios del pasaje y horarios que no estén confirmados se marcan «por confirmar». El precio real lo cobra el camión al subirte.</p>
+        <p>El pasaje en Tampico, Ciudad Madero y Altamira sigue la tarifa oficial de Tamaulipas: <b>$12 pesos general y $9 preferente</b> (adultos mayores, estudiantes con credencial vigente de lunes a viernes y personas con discapacidad), horario ordinario 05:00–22:00 y recargo de hasta 20% fuera de ese horario, según el acuerdo publicado en el <b>Periódico Oficial del Estado, Extraordinario núm. 60 del 19 de diciembre de 2025</b>. Rutas largas hacia Altamira (hasta $25) y zona industrial ($15–$18) pueden costar más según el recorrido, según declaraciones de la Subsecretaría de Transporte Público reportadas en prensa; verifica el letrero. No hay conexión en vivo automática con la Secretaría: la app muestra la última tarifa oficial publicada que revisamos (última revisión: 24 de diciembre de 2026) y se actualiza cuando salga una nueva publicación. En otras ciudades y estados el precio es según la publicación oficial de ese estado y aquí se marca «por confirmar»; las paradas y horarios de ruta siguen por confirmar.</p>
       </details>
 
       <details><summary>✅ Uso permitido</summary>
@@ -619,7 +643,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v8.1 · Asistente, cerebro predictivo, mapa vivo, abuelos, choferes y liga total<br>
+    ¿Dónde viene mi camión? v8.2 · Asistente, cerebro predictivo, mapa vivo, abuelos, choferes y liga total<br>
     © 2026 Héctor Valencia · Todos los derechos reservados<br>
     <a href="#" onclick="go('legal');return false">ℹ️ Información y legal</a> · <a href="legal.html">Términos</a> · <a href="privacidad.html">Privacidad</a>
   </footer>
@@ -677,6 +701,31 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.c
 function beep(n){try{var ctx=new(window.AudioContext||window.webkitAudioContext)();for(var i=0;i<(n||2);i++){(function(i){var o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=.18;o.start(ctx.currentTime+i*.28);o.stop(ctx.currentTime+i*.28+.22)})(i)}}catch(e){}}
 function speak(txt){try{var u=new SpeechSynthesisUtterance(txt);u.lang="es-MX";u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
 function norm(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+/* Pasaje confirmado por Héctor: $12 pesos en la zona sur (Tampico, Ciudad Madero y Altamira).
+   En otras ciudades/regiones el precio cambia según la región: por confirmar, nunca inventado. */
+function esRutaZonaSur(r){
+  if(!r)return false;
+  if(!r.custom)return true; /* todas las rutas de la lista son de Tampico / Madero / Altamira */
+  return /tampico|ciudad madero|madero|altamira|zona sur/.test(norm((r.zone||"")+" "+(r.name||"")));
+}
+function precioPasajeTag(r){
+  return esRutaZonaSur(r)
+    ? '<span class="tag ok">🎟️ Pasaje: $12 pesos · zona sur confirmado</span>'
+    : '<span class="tag">🎟️ Pasaje: por confirmar · según publicación oficial de tu estado</span>';
+}
+function esRutaAltamira(r){
+  return !!r&&/altamira|zona industrial/.test(norm((r.name||"")+" "+(r.zone||"")+" "+(r.letrero||"")));
+}
+function precioPasajeTexto(r){
+  if(!esRutaZonaSur(r))return "Pasaje: por confirmar aquí; el precio es según la publicación oficial de tu estado y todavía no la revisamos.";
+  var base="Pasaje: $12 pesos tarifa general oficial en Tamaulipas (preferente $9; horario ordinario 05:00–22:00, fuera de horario recargo hasta 20%).";
+  if(esRutaAltamira(r))base+=" Ojo: en rutas largas hacia Altamira puede llegar hasta $25 y en zona industrial $15–$18 según el recorrido; verifica el letrero.";
+  return base;
+}
+function precioPasajeVoz(r){
+  if(!esRutaZonaSur(r))return "El pasaje está por confirmar aquí, porque es según la publicación oficial de tu estado.";
+  return "El pasaje general cuesta 12 pesos, tarifa oficial de Tamaulipas."+(esRutaAltamira(r)?" Ojo: hacia Altamira puede costar más según el recorrido, verifica el letrero.":"");
+}
 function timeAgo(ts){var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"ahorita mismo";if(m<60)return"hace "+m+" min";var h=Math.floor(m/60);return"hace "+h+" h "+(m%60)+" min"}
 
 function go(v){
@@ -700,6 +749,7 @@ function renderRoutes(){
     return '<div class="route" onclick="openRoute(\''+r.id+'\')">'+
       '<div class="dot" style="background:'+r.color+'">'+r.icon+'</div>'+
       '<div><div class="name">'+r.name+'</div><div class="zone">'+r.zone+'</div>'+
+      precioPasajeTag(r)+
       (lr?'<span class="tag ok">📣 '+lr.type.split(" ")[0]+' '+lr.type.split(" ")[1]+' · '+timeAgo(lr.ts)+'</span>':'<span class="tag">Sin reportes todavía</span>')+
       '</div>'+
       '<button class="star'+(fav?" on":"")+'" onclick="event.stopPropagation();toggleFav(\''+r.id+'\')" aria-label="Favorita">'+(fav?"⭐":"☆")+'</button></div>';
@@ -723,8 +773,8 @@ function buscarDestino(){
   if(hits.length){
     box.innerHTML='<p style="margin-top:12px"><b>Busca este camión:</b></p>'+hits.map(function(r){
       return '<button class="big blue" style="margin-bottom:8px" onclick="openRoute(\''+r.id+'\')">'+r.icon+' '+r.name+'</button>';
-    }).join("")+'<p class="muted">Revisa el letrero del camión antes de subirte. Las paradas exactas están por confirmar.</p>';
-    speak("Busca el camión "+hits[0].name);
+    }).join("")+'<p class="muted">'+precioPasajeTexto(hits[0])+' Revisa el letrero del camión antes de subirte. Las paradas exactas y el horario están por confirmar.</p>';
+    speak("Busca el camión "+hits[0].name+". "+precioPasajeVoz(hits[0]));
   }else{
     var pedidos=load("pedidos",[]);pedidos.push({q:q,ts:Date.now()});save("pedidos",pedidos);
     box.innerHTML='<p style="margin-top:12px">Todavía no tenemos esa ruta confirmada. <b>Ya quedó pedida</b> ✅ y la agregamos en cuanto la confirmemos. Mientras, revisa tus rutas de abajo.</p>';
@@ -744,9 +794,10 @@ function openRoute(id){
     '<div class="card"><h2>👀 Qué camión buscar</h2>'+
     '<p>Busca el letrero que diga <b>«'+current.letrero+'»</b> y pregunta al chofer si va para tu destino antes de subirte.</p>'+
     '<p><span class="tag ok">'+current.info+'</span></p>'+
-    '<p><span class="tag">Precio: por confirmar</span><span class="tag">Horario: por confirmar</span></p>'+
+    '<p>'+precioPasajeTag(current)+'<span class="tag">Horario: por confirmar</span></p>'+
+    '<p class="muted">'+precioPasajeTexto(current)+'</p>'+
     '<button class="big blue" onclick="googleMapsRuta()">🗺️ Abrir en Google Maps</button><div style="height:10px"></div>'+
-    '<button class="big ghost" onclick="speak(\'Busca el camión '+current.name+'. Pregunta al chofer si va para tu destino antes de subirte.\')">🔊 Escucharlo en voz alta</button></div>'+
+    '<button class="big ghost" onclick="speak(\'Busca el camión '+current.name+'. '+precioPasajeVoz(current)+' Pregunta al chofer si va para tu destino antes de subirte.\')">🔊 Escucharlo en voz alta</button></div>'+
 
     '<div class="card"><h2>📍 Dónde esperarlo y dónde bajar</h2>'+
     '<p>Las paradas exactas de esta ruta están <b>por confirmar</b> con vecinos de la zona. Guarda aquí <b>tus</b> paradas para no olvidarlas:</p>'+
@@ -1813,7 +1864,8 @@ function planRutaHtml(r,destino){
     '<li>🙋 Pregunta al chofer: «¿Va para '+escHtml(destino||"mi destino")+'?» antes de subirte.</li>'+
     '<li>🔔 Ya arriba, pon tu aviso de bajada en la pestaña «Mi aviso».</li>'+
     '<li>🚶 Baja con cuidado y camina a tu destino.</li></ol>'+
-    '<p><span class="tag ok">'+escHtml(r.info)+'</span><span class="tag">Precio: por confirmar</span><span class="tag">Horario: por confirmar</span></p>'+
+    '<p><span class="tag ok">'+escHtml(r.info)+'</span>'+precioPasajeTag(r)+'<span class="tag">Horario: por confirmar</span></p>'+
+    '<p class="muted">'+precioPasajeTexto(r)+'</p>'+
     '<p class="muted">'+vivo+(lr?" Último reporte: "+escHtml(lr.type)+" "+timeAgo(lr.ts)+".":"")+'</p>'+
     '<div class="row"><button class="big blue" onclick="openRoute(\''+r.id+'\')">Ver esta ruta</button>'+
     '<button class="big ghost" onclick="go(\'aviso\')">🔔 Aviso de bajada</button></div>';
@@ -1833,10 +1885,10 @@ function asistenteResponder(texto){
     return;
   }
   var r=hits[0];
-  asistenteBurbuja("🚌 Para <b>"+escHtml(destino||r.name)+"</b> busca <b>"+escHtml(r.name)+"</b>. Te dejo el plan paso a paso abajo. Confirma el letrero antes de subirte.","bot");
+  asistenteBurbuja("🚌 Para <b>"+escHtml(destino||r.name)+"</b> busca <b>"+escHtml(r.name)+"</b>. "+precioPasajeTexto(r)+" Te dejo el plan paso a paso abajo. Confirma el letrero antes de subirte.","bot");
   document.getElementById("asistentePlan").innerHTML='<div class="report" style="border-left-color:'+r.color+'"><b>'+r.icon+' Tu plan</b>'+planRutaHtml(r,destino)+'</div>'+
     (hits.length>1?'<p class="muted">También puede servirte: '+hits.slice(1,3).map(function(x){return '<button class="chip" onclick="openRoute(\''+x.id+'\')">'+x.icon+' '+escHtml(x.name)+'</button>'}).join(" ")+'</p>':"");
-  speak("Para "+(destino||r.name)+" busca el camión "+r.name+". Pregunta al chofer antes de subirte y pon tu aviso de bajada.");
+  speak("Para "+(destino||r.name)+" busca el camión "+r.name+". "+precioPasajeVoz(r)+" Pregunta al chofer antes de subirte y pon tu aviso de bajada.");
 }
 function asistenteEnviar(){
   var inp=document.getElementById("asistenteTexto"), t=(inp.value||"").trim();
@@ -1877,15 +1929,16 @@ function guiaAbuelos(){
     "Paso 1. Camina despacio a tu parada y espera en la sombra.",
     "Paso 2. Busca el camión que diga "+r.letrero+".",
     "Paso 3. Pregunta al chofer: ¿va para "+dest+"?",
-    "Paso 4. Súbete con cuidado, agárrate bien y siéntate.",
-    "Paso 5. Cuando estés cerca, pide tu parada con tiempo. ¡Buen viaje!"
+    "Paso 4. "+precioPasajeTexto(r),
+    "Paso 5. Súbete con cuidado, agárrate bien y siéntate.",
+    "Paso 6. Cuando estés cerca, pide tu parada con tiempo. ¡Buen viaje!"
   ];
   guiaIdx=0;
   box.innerHTML='<div class="report" style="border-left-color:'+r.color+'"><b style="font-size:22px">'+r.icon+' '+escHtml(r.name)+'</b>'+
     '<ol class="pasos">'+guiaPasos.map(function(x){return "<li>"+escHtml(x)+"</li>"}).join("")+'</ol>'+
     '<button class="big blue gigante" onclick="siguientePasoGuia()">🔊 Escuchar paso a paso</button>'+
     '<div style="height:10px"></div><button class="big ghost" onclick="openRoute(\''+r.id+'\')">Ver esta ruta</button></div>';
-  speak("Busca el camión "+r.name+". Toca Escuchar paso a paso y te guío hablando.");
+  speak("Busca el camión "+r.name+". "+precioPasajeVoz(r)+" Toca Escuchar paso a paso y te guío hablando.");
 }
 function siguientePasoGuia(){
   if(!guiaPasos.length)return;
@@ -1918,9 +1971,10 @@ function planViajeCompleto(){
     '<li>🔔 Pon tu aviso de bajada en «Mi aviso».</li>'+
     '<li>🚶 <b>Camina</b> de la parada a tu destino con cuidado.</li></ol>'+
     (planB?'<p><b>Plan B:</b> si tarda, considera <button class="chip" onclick="openRoute(\''+planB.id+'\')">'+planB.icon+' '+escHtml(planB.name)+'</button> confirmando el letrero.</p>':"")+
-    '<p class="muted">Precio y horario: por confirmar. La llegada es exacta solo con GPS en vivo de un vecino o chofer.</p>'+
+    '<p>'+precioPasajeTag(principal)+'<span class="tag">Horario: por confirmar</span></p>'+
+    '<p class="muted">'+precioPasajeTexto(principal)+' La llegada es exacta solo con GPS en vivo de un vecino o chofer.</p>'+
     '<button class="big blue" onclick="openRoute(\''+principal.id+'\')">Ver la ruta principal</button></div>';
-  speak("Tu viaje a "+destino+": camina a tu parada, busca el camión "+principal.name+", pregunta al chofer y pon tu aviso de bajada.");
+  speak("Tu viaje a "+destino+": camina a tu parada, busca el camión "+principal.name+". "+precioPasajeVoz(principal)+" Pregunta al chofer y pon tu aviso de bajada.");
 }
 function predecirRetraso(){
   var id=document.getElementById("cerebroRuta").value;
