@@ -82,6 +82,13 @@
   .barra i{display:block;height:100%;background:linear-gradient(90deg,#ff8a00,#ffd23f);border-radius:999px}
   .medallas{font-size:17px;line-height:1.9}
   .qrimg{width:210px;max-width:72vw;display:block;margin:8px auto;border-radius:16px}
+
+  .legal details{background:#f2f9ff;border:2px solid #dcebf5;border-radius:16px;padding:12px 14px;margin:0 0 10px}
+  .legal summary{font-size:18px;font-weight:900;color:#0b5fa5;cursor:pointer;line-height:1.35}
+  .legal p,.legal li{font-size:16px;line-height:1.55}
+  .legal ul{margin:6px 0;padding-left:22px}
+  .legal a{color:#0b5fa5;font-weight:800}
+  .enlaceLegal{display:block;text-align:center;text-decoration:none}
   @media (max-width:380px){header h1{font-size:26px}.route .name{font-size:18px}}
 </style>
 </head>
@@ -106,6 +113,15 @@
     <div class="card" id="cuentaCard">
       <h2>👤 Tu cuenta</h2>
       <div id="cuentaBox"></div>
+    </div>
+
+    <div class="card legal">
+      <h2>ℹ️ Información y legal</h2>
+      <p class="muted">Qué es esta app, cómo funciona, qué datos usa, sus límites honestos y las reglas de uso, explicado fácil.</p>
+      <button class="big blue" onclick="go('legal')">ℹ️ Información y legal</button>
+      <div style="height:10px"></div>
+      <a class="big ghost enlaceLegal" href="legal.html">📄 Abrir la página completa de información y legal</a>
+      <p class="muted" style="text-align:center">© 2026 Héctor Valencia · <a href="privacidad.html">Privacidad</a> · <a href="legal.html">Términos e información</a></p>
     </div>
 
     <div class="card" style="border:2px solid #f3b8b3">
@@ -342,9 +358,95 @@
     </div>
   </section>
 
+
+  <!-- INFORMACIÓN Y LEGAL -->
+  <section id="v-legal" class="view">
+    <div class="card legal">
+      <button class="big ghost" onclick="go('inicio')">← Volver a las rutas</button>
+      <h2 style="margin-top:14px">ℹ️ Información y legal</h2>
+      <p><b>¿Dónde viene mi camión?</b> es una app hecha en Tampico para que cualquier persona, de cualquier edad, sepa qué camión tomar, dónde esperarlo, dónde bajar y cuándo viene, con ayuda de los vecinos.</p>
+      <p><span class="tag ok">© 2026 Héctor Valencia</span><span class="tag">Todos los derechos reservados</span></p>
+
+      <details open><summary>🚌 Qué es la app y para quién</summary>
+        <p>Es para pasajeros de Tampico, Ciudad Madero y Altamira, y también se adapta a otras ciudades y países. Sirve para buscar tu ruta escribiendo o hablando, ver el mapa, guardar tus paradas y favoritas, poner aviso de bajada, reportar «ya pasó por aquí», ver camiones con GPS de vecinos o choferes, viajar acompañado por tu familia, ganar puntos y medallas, ver ofertas de negocios cerca de tu parada y recibir alertas de riesgos.</p>
+      </details>
+
+      <details><summary>⚙️ Cómo funciona</summary>
+        <ul>
+          <li><b>Rutas:</b> lista de rutas conocidas de la zona y rutas que los vecinos agregan. Lo no confirmado se marca «por confirmar».</li>
+          <li><b>Mapa:</b> mapa gratis con vista satélite, tu ubicación si tú la activas y paradas cercanas del mapa público.</li>
+          <li><b>GPS vecinal tipo Waze:</b> cuando un pasajero o chofer activa «Voy en este camión» o el modo chofer, su celular se vuelve el GPS de ese camión y los demás lo ven en vivo.</li>
+          <li><b>Cerebro de rutas:</b> aprende de tus viajes y reportes guardados en tu celular para estimar cómo viene una ruta a esta hora. Si no hay datos, lo dice derecho.</li>
+          <li><b>Voz:</b> puedes decir tu destino y escuchar respuestas, si tu navegador permite el micrófono.</li>
+          <li><b>Viaje acompañado:</b> con una sala familiar, tu familia ve tu viaje en vivo solo mientras tú tengas tu GPS encendido.</li>
+          <li><b>Retos y negocios:</b> puntos, reto del día, medallas y liga de barrios; negocios cerca de paradas pueden mostrar ofertas y cupones.</li>
+        </ul>
+      </details>
+
+      <details><summary>🛰️ Límite honesto del GPS</summary>
+        <p>Hoy los camiones de la zona <b>no transmiten su GPS de forma pública</b>: ese GPS, cuando existe, es privado de cada concesionario. Por eso nadie puede saber al 100% dónde va cada camión sin ayuda de la gente.</p>
+        <p>La ubicación es <b>exacta solo cuando un pasajero o chofer comparte su GPS</b> desde esta app. Lo demás son estimaciones con reportes de vecinos y velocidad típica, con nivel de confianza. Entre más vecinos la usen, más exacta se vuelve. Nunca prometemos exactitud total.</p>
+      </details>
+
+      <details><summary>🌎 Fuentes de datos</summary>
+        <ul>
+          <li><b>OpenStreetMap:</b> mapa, calles y paradas cercanas del mapa público.</li>
+          <li><b>Esri:</b> vista satélite del mapa.</li>
+          <li><b>USGS:</b> sismos recientes del mundo.</li>
+          <li><b>Open-Meteo:</b> clima en vivo y clima severo.</li>
+          <li><b>NWS (api.weather.gov):</b> alertas oficiales del clima cuando estás en Estados Unidos.</li>
+          <li><b>Canal vecinal:</b> reportes, GPS en vivo, riesgos, negocios y salas familiares que comparten los propios usuarios.</li>
+          <li><b>Vecinos y choferes:</b> rutas agregadas, reportes y ubicaciones que cada quien decide compartir.</li>
+        </ul>
+        <p>Los datos de terceros pueden tardar, fallar o cambiar. Confirma siempre el letrero del camión antes de subirte.</p>
+      </details>
+
+      <details><summary>🔒 Privacidad y tu cuenta</summary>
+        <p>Tu perfil, puntos, favoritas, paradas y PIN viven <b>en tu propio celular</b>. El PIN se guarda cifrado y nunca sale de tu teléfono. Si entras con Google o Facebook, la app solo recibe tu nombre y foto para saludarte; <b>nunca ve ni guarda tu contraseña</b>. Tu número de WhatsApp, si lo pones, solo queda en tu celular.</p>
+        <p>Tu ubicación solo se comparte cuando tú activas un reporte, el GPS en vivo, el modo chofer o tu sala familiar, y se apaga cuando tú lo apagas. Tu nombre viene oculto en los reportes, salvo que tú elijas mostrarlo. No vendemos tus datos ni compartimos tu teléfono o correo con otros usuarios.</p>
+        <p>En «Tu cuenta» puedes descargar tus datos y borrarlos de tu celular. Lee la página completa: <a href="privacidad.html">Privacidad</a>.</p>
+      </details>
+
+      <details><summary>📣 Reportes de vecinos</summary>
+        <p>Los reportes, rutas agregadas, riesgos y negocios son <b>contenido de los usuarios</b>. Ayudan mucho, pero no están garantizados: pueden estar atrasados, equivocados o ser broma. Úsalos como guía, confirma el letrero y pregunta al chofer antes de subirte.</p>
+        <p>Reporta solo información de transporte, rutas y riesgos, con respeto. No publiques datos personales de otras personas, insultos ni información falsa a propósito.</p>
+      </details>
+
+      <details><summary>🚨 Seguridad vial y emergencias</summary>
+        <p><b>No uses la app manejando.</b> Si vas manejando, detente en un lugar seguro o pide ayuda a tu acompañante. Camina con cuidado cerca de calles y paradas, y no cruces mirando el celular.</p>
+        <p>Ante una emergencia real, llama al <a href="tel:911"><b>911</b></a>. Esta app no sustituye a los servicios de emergencia ni a las autoridades.</p>
+      </details>
+
+      <details><summary>🏪 Negocios, cupones y precios</summary>
+        <p>Los negocios cerca de paradas pueden anunciar ofertas y cupones. Cada negocio es responsable de su oferta: si el beneficio no está confirmado, se marca <b>«beneficio por confirmar»</b> y debes confirmarlo en el negocio antes de pagar.</p>
+        <p>La app es gratis para los pasajeros en esta etapa de prueba. El precio de anuncio para negocios está <b>por confirmar</b>, pensado justo y accesible para la zona, poquito a poco. Si algún día hay cobros, se avisará antes, con precio claro, y nadie pagará sin aceptarlo.</p>
+        <p>Los precios del pasaje y horarios que no estén confirmados se marcan «por confirmar». El precio real lo cobra el camión al subirte.</p>
+      </details>
+
+      <details><summary>✅ Uso permitido</summary>
+        <p>Puedes usar la app para tu transporte diario, compartir su enlace y su QR con familia y vecinos, y ayudar reportando. No está permitido copiar la app para venderla como tuya, quitar el aviso de autoría, meter datos falsos a propósito, acosar a otros usuarios ni usarla para algo ilegal.</p>
+      </details>
+
+      <details><summary>©️ Autoría y marcas de terceros</summary>
+        <p><b>© 2026 Héctor Valencia · Todos los derechos reservados.</b> El nombre «¿Dónde viene mi camión?», su diseño, textos e imágenes propias pertenecen a su autor.</p>
+        <p>Google, Facebook, Meta, WhatsApp, OpenStreetMap, Esri, USGS, Open-Meteo y demás nombres de terceros pertenecen a sus dueños. Esta app es independiente: <b>no está afiliada</b> al gobierno, a los concesionarios del transporte ni a esas empresas, salvo el uso normal de sus servicios públicos de inicio de sesión y datos.</p>
+      </details>
+
+      <details><summary>🔄 Cambios y contacto</summary>
+        <p>Esta información puede cambiar cuando la app mejore. La versión vigente es la que se ve en esta sección y en la página de información y legal. Si un cambio es importante, se avisará dentro de la app.</p>
+        <p>Dueño y contacto: <b>Héctor Valencia</b> · <a href="mailto:elthorvalencia@yahoo.com">elthorvalencia@yahoo.com</a></p>
+      </details>
+
+      <a class="big blue enlaceLegal" href="legal.html">📄 Página completa de información y legal</a>
+      <div style="height:10px"></div>
+      <a class="big ghost enlaceLegal" href="privacidad.html">🔒 Página de privacidad</a>
+    </div>
+  </section>
+
   <footer>
-    ¿Dónde viene mi camión? v7.0 · Mega: cerebro, voz, familia y retos<br>
-    © 2026 Héctor Valencia · Todos los derechos reservados
+    ¿Dónde viene mi camión? v7.1 · Mega: cerebro, voz, familia, retos e información legal<br>
+    © 2026 Héctor Valencia · Todos los derechos reservados<br>
+    <a href="#" onclick="go('legal');return false">ℹ️ Información y legal</a> · <a href="legal.html">Términos</a> · <a href="privacidad.html">Privacidad</a>
   </footer>
 </div>
 
@@ -403,9 +505,10 @@ function norm(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-
 function timeAgo(ts){var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"ahorita mismo";if(m<60)return"hace "+m+" min";var h=Math.floor(m/60);return"hace "+h+" h "+(m%60)+" min"}
 
 function go(v){
-  ["inicio","reportes","aviso","negocios"].forEach(function(x){
+  ["inicio","reportes","aviso","negocios","legal"].forEach(function(x){
     document.getElementById("v-"+x).className="view"+(x===v?" on":"");
-    document.getElementById("n-"+x).className=(x===v?"on":"");
+    var navBtn=document.getElementById("n-"+x);
+    if(navBtn)navBtn.className=(x===v?"on":"");
   });
   if(v==="reportes")renderFeed();
   window.scrollTo(0,0);
@@ -1355,7 +1458,7 @@ function cargarAlertas(){
     }).catch(listo);
 }
 
-/* ===== v7.0 Mega: cerebro, noche, voz, familia, retos, cupones, alternas ===== */
+/* ===== v7.1 Mega: cerebro, noche, voz, familia, retos, cupones, alternas ===== */
 function escHtml(t){return String(t||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function hace(ts){return timeAgo(ts).replace(/^hace /,"")}
 function addPoints(n,por){points+=n;save("points",points);renderRoutes();renderRetos();toast("⭐ +"+n+" puntos "+(por||""))}
