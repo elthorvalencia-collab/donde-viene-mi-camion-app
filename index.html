@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5fa5">
+<meta name="theme-color" content="#073b63">
 <title>¿Dónde viene mi camión? — Tampico, Madero y Altamira</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-512.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-512.png">
 <meta name="description" content="¿Dónde viene mi camión? Rutas de Tampico, Ciudad Madero y Altamira explicadas fácil, con mapa en vivo, GPS de vecinos y aviso de bajada. Gratis. © 2026 Héctor Valencia">
-<meta property="og:title" content="¿Dónde viene mi camión? 🚌">
+<meta property="og:title" content="¿Dónde viene mi camión?">
+<meta property="og:image" content="hero.webp">
 <meta property="og:description" content="Sabe qué camión tomar, dónde esperarlo y cuándo llega. Tampico, Madero y Altamira. Gratis, para cualquier edad.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -124,23 +126,54 @@
   .tabs button.on{background:#0b5fa5;color:#fff}
   .precio{display:flex;justify-content:space-between;gap:10px;background:#f2f9ff;border-radius:14px;padding:13px;margin:0 0 8px;font-size:16px}
   @media (max-width:380px){header h1{font-size:26px}.route .name{font-size:18px}}
+
+  /* ===== v8.1 Imagen realista y presentación profesional ===== */
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#e9f1f7;color:#102a3d;letter-spacing:.1px}
+  header{background:linear-gradient(180deg,rgba(4,32,54,.30) 0%,rgba(4,32,54,.58) 55%,rgba(4,32,54,.86) 100%),url("hero.webp") center 38%/cover;padding:34px 18px 26px;border-radius:0 0 22px 22px;box-shadow:0 10px 30px rgba(7,59,99,.35)}
+  .headRow{display:flex;gap:14px;align-items:center;max-width:640px;margin:0 auto}
+  .headLogo{width:84px;height:84px;flex:0 0 84px;border-radius:20px;object-fit:cover;box-shadow:0 10px 24px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.75)}
+  header h1{font-size:29px;font-weight:800;letter-spacing:-.4px}
+  header p{font-size:15px;font-weight:600;opacity:.96}
+  header .headSub{font-size:14px;font-weight:500;opacity:.88;line-height:1.4}
+  .card{background:#fff;border:1px solid #d7e5ef;border-radius:16px;padding:18px;box-shadow:0 6px 18px rgba(16,42,61,.08)}
+  .card h2{font-size:20px;font-weight:800;letter-spacing:-.2px;color:#0a3552}
+  .route{border:1px solid #d7e5ef;border-radius:16px;box-shadow:0 5px 14px rgba(16,42,61,.07)}
+  .route .dot{border-radius:13px;font-size:26px}
+  button{font-weight:700}
+  .big{border-radius:13px;box-shadow:0 6px 16px rgba(201,106,0,.28)}
+  .big:active{transform:translateY(1px);box-shadow:0 3px 10px rgba(201,106,0,.28)}
+  .green{box-shadow:0 6px 16px rgba(7,122,84,.25)}
+  .blue{box-shadow:0 6px 16px rgba(8,74,130,.28)}
+  .ghost{border:1px solid #c3d9ea}
+  input[type=text],input[type=number],select{border:1px solid #b9d2e4;border-radius:12px;background:#fbfdfe}
+  nav{border-top:1px solid #d7e5ef;box-shadow:0 -6px 20px rgba(16,42,61,.10)}
+  #introHV{background:linear-gradient(180deg,rgba(4,32,54,.55),rgba(4,32,54,.88)),url("hero.webp") center/cover}
+  #introHV .introLogo{width:148px;height:148px;border-radius:32px;object-fit:cover;box-shadow:0 18px 44px rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.8)}
+  #introHV h1{font-weight:800;letter-spacing:-.4px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  #introHV p{text-shadow:0 1px 8px rgba(0,0,0,.65)}
+  .foto{border-radius:14px;box-shadow:0 8px 22px rgba(16,42,61,.16)}
+  @media (max-width:380px){.headLogo{width:68px;height:68px;flex-basis:68px;border-radius:16px}header h1{font-size:24px}#introHV .introLogo{width:128px;height:128px}}
 </style>
 </head>
 <body>
 
 <div id="introHV" role="dialog" aria-label="Bienvenida de Héctor Valencia">
-  <div class="sol">HV</div>
-  <div class="ola">🌊</div>
+  <img class="introLogo" src="logo.webp" alt="Logo de ¿Dónde viene mi camión?">
   <h1>¿Dónde viene mi camión?</h1>
-  <p>☀️ Sol del Golfo · Tampico, Madero y Altamira</p>
-  <p><b>Héctor Valencia</b> · v8.0 Súper inteligente</p>
+  <p>Tampico · Ciudad Madero · Altamira</p>
+  <p><b>Héctor Valencia</b> · v8.1</p>
   <button onclick="cerrarIntro()">Saltar →</button>
 </div>
 
 <header>
-  <div class="bus">🚌</div>
-  <h1>¿Dónde viene mi camión?</h1>
-  <p>Tampico · Ciudad Madero · Altamira — explicado fácil, para cualquier edad.</p>
+  <div class="headRow">
+    <img class="headLogo" src="logo.webp" alt="Logo de ¿Dónde viene mi camión?">
+    <div>
+      <h1>¿Dónde viene mi camión?</h1>
+      <p>Tampico · Ciudad Madero · Altamira</p>
+      <p class="headSub">Rutas, mapa en vivo y avisos de vecinos, explicado fácil para cualquier edad.</p>
+    </div>
+  </div>
 </header>
 
 <div class="wrap">
@@ -586,7 +619,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v8.0 · Súper inteligente: asistente, cerebro predictivo, mapa vivo, abuelos, choferes y liga total<br>
+    ¿Dónde viene mi camión? v8.1 · Asistente, cerebro predictivo, mapa vivo, abuelos, choferes y liga total<br>
     © 2026 Héctor Valencia · Todos los derechos reservados<br>
     <a href="#" onclick="go('legal');return false">ℹ️ Información y legal</a> · <a href="legal.html">Términos</a> · <a href="privacidad.html">Privacidad</a>
   </footer>
