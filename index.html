@@ -283,7 +283,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v6.1 · Alertas y seguridad<br>
+    ¿Dónde viene mi camión? v6.2 · Alertas y seguridad<br>
     © 2026 Héctor Valencia · Todos los derechos reservados
   </footer>
 </div>
@@ -1136,11 +1136,29 @@ function iniciarGoogle(){
   }});
   google.accounts.id.renderButton(box,{theme:"outline",size:"large",text:"continue_with",locale:"es",width:300});
 }
-function redSocial(red){
-  document.getElementById("socialMsg").innerHTML=
-    "🔜 El botón de <b>"+red+"</b> ya está listo en la app. Para encenderlo hay que registrar la app gratis con "+red+
-    " a nombre de Héctor Valencia, y entonces cada quien entra con su cuenta en un toque, sin que la app vea su contraseña. Mientras, entra como invitado o con tu cuenta personal.";
-  toast("🔜 "+red+" se activa al registrar la app");
+var FACEBOOK_APP_ID="1159527816989485";
+function entrarFacebook(){
+  function listo(){
+    FB.login(function(resp){
+      if(resp.authResponse){
+        FB.api("/me",{fields:"name,picture"},function(u){
+          perfil={nombre:((u&&u.name)||"Vecino").slice(0,30),avatar:"🌐",tipo:"facebook",pinHash:"",mostrarNombre:false,desde:Date.now(),foto:(u&&u.picture&&u.picture.data&&u.picture.data.url)||""};
+          save("perfil",perfil);renderCuenta();
+          toast("🌐 ¡Bienvenido, "+perfil.nombre+"!");beep(2);speak("Bienvenido, "+perfil.nombre);
+        });
+      }else{
+        var m=document.getElementById("socialMsg");
+        if(m)m.innerHTML="Facebook todavía está en revisión de Meta para el público. Mientras, entra con Google, WhatsApp, invitado o tu cuenta personal. 🙂";
+        toast("Facebook en revisión de Meta 🙂");
+      }
+    },{scope:"public_profile"});
+  }
+  if(window.FB){listo();return}
+  window.fbAsyncInit=function(){FB.init({appId:FACEBOOK_APP_ID,cookie:true,xfbml:false,version:"v21.0"});listo()};
+  var js=document.createElement("script");js.async=true;js.defer=true;js.crossOrigin="anonymous";
+  js.src="https://connect.facebook.net/es_LA/sdk.js";
+  js.onerror=function(){toast("No se pudo cargar Facebook 😕")};
+  document.head.appendChild(js);
 }
 function toggleNombre(){
   perfil.mostrarNombre=!perfil.mostrarNombre;save("perfil",perfil);renderCuenta();
