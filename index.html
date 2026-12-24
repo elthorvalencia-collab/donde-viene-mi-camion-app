@@ -99,6 +99,23 @@
       <div id="cuentaBox"></div>
     </div>
 
+    <div class="card" style="border:2px solid #f3b8b3">
+      <h2>🚨 Alertas y seguridad en vivo</h2>
+      <p class="muted">Datos reales y actualizados del mundo: sismos (USGS), clima severo y riesgos reportados por vecinos. Se actualiza solo cada 10 minutos.</p>
+      <div id="alertasBox"><p class="muted">Cargando alertas del mundo… 🌎</p></div>
+      <div style="height:10px"></div>
+      <div class="chiprow" id="riesgoChips"></div>
+      <input type="text" id="riesgoLugar" placeholder="¿Dónde es el riesgo? Ejemplo: Av. Hidalgo, inundado">
+      <div style="height:10px"></div>
+      <button class="big" style="background:#b3261e" onclick="reportarRiesgo()">⚠️ Reportar situación de riesgo</button>
+      <div id="riesgosLista" style="margin-top:10px"></div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <a class="big" style="background:#b3261e;text-align:center;text-decoration:none;display:block" href="tel:911">📞 Emergencia 911</a>
+        <button class="big ghost" onclick="sosWhatsApp()">🆘 Mandar mi ubicación a mi familia</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2>🌎 Tu ciudad y tu idioma</h2>
       <p id="ciudadInfo"><span class="tag">Detectando tu región…</span></p>
@@ -265,7 +282,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v5.0 · Tu cuenta, tu privacidad<br>
+    ¿Dónde viene mi camión? v6.0 · Alertas y seguridad<br>
     © 2026 Héctor Valencia · Todos los derechos reservados
   </footer>
 </div>
@@ -764,6 +781,9 @@ function conectarCanal(){
             if(map&&m.lat)L.marker([m.lat,m.lng]).addTo(map).bindPopup("<b>"+m.routeName+"</b><br>"+m.type);
           }
         }
+        if(topic.indexOf("/riesgo/")>0&&m.tipo&&Date.now()-m.ts<6*3600000){
+          if(!riesgos.some(function(r){return r.id===m.id})){riesgos.unshift(m);renderRiesgos()}
+        }
         if(topic.indexOf("/barrio/")>0&&m.barrio&&m.puntos){
           rankingRemoto[m.sesion]=m;renderRanking();
         }
@@ -1033,7 +1053,7 @@ function renderCuenta(){
     box.innerHTML=
       '<div class="points"><div style="font-size:52px">'+perfil.avatar+'</div><div>'+
       '<b style="font-size:21px">Hola, '+perfil.nombre+'</b><br>'+
-      '<span class="tag ok">'+(perfil.tipo==="personal"?"Cuenta personal 🔐":"Invitado 👋")+'</span>'+
+      '<span class="tag ok">'+(perfil.tipo==="personal"?"Cuenta personal 🔐":perfil.tipo==="whatsapp"?"WhatsApp 💬":perfil.tipo==="google"?"Google 🌐":perfil.tipo==="facebook"?"Facebook 🌐":"Invitado 👋")+'</span>'+
       '<span class="tag">'+points+' puntos</span>'+
       (load("barrio","")?'<span class="tag">🏆 '+load("barrio","")+'</span>':'')+
       '</div></div>'+
@@ -1046,7 +1066,7 @@ function renderCuenta(){
     return;
   }
   box.innerHTML=
-    '<p class="muted">Crea tu usuario como quieras. Tu nombre, tus puntos y tus rutas favoritas quedan guardados, y tus datos son privados.</p>'+
+    '<p class="muted">🔒 <b>Solo información de transporte y rutas.</b> Tu nombre, número y correo nunca se comparten con otros usuarios: los reportes solo dicen la ruta, el lugar y la hora. Crea tu usuario como quieras.</p>'+
     '<div class="chiprow" id="avatarRow">'+AVATARES.map(function(a,i){
       return '<button class="chip'+(i===0?" sel":"")+'" style="font-size:24px" onclick="selAvatar(this,\''+a+'\')">'+a+'</button>';
     }).join("")+'</div>'+
@@ -1060,7 +1080,13 @@ function renderCuenta(){
     '<div style="height:14px"></div>'+
     '<div class="row"><button class="big ghost" onclick="redSocial(\'Google\')">Continuar con Google</button>'+
     '<button class="big ghost" onclick="redSocial(\'Facebook\')">Continuar con Facebook</button></div>'+
-    '<p class="muted" id="socialMsg"></p>';
+    '<p class="muted" id="socialMsg"></p>'+
+    '<div style="height:6px"></div>'+
+    '<input type="tel" id="cuentaWhats" inputmode="tel" placeholder="Tu WhatsApp (10 dígitos, solo queda en tu celular)" maxlength="15">'+
+    '<div style="height:10px"></div>'+
+    '<button class="big green" onclick="crearWhatsApp()">💬 Entrar con mi WhatsApp</button>'+
+    '<div style="height:10px"></div>'+
+    '<button class="big ghost" onclick="compartirWhatsApp()">📲 Compartir la app por WhatsApp</button>';
 }
 var avatarSel=AVATARES[0];
 function selAvatar(btn,a){avatarSel=a;document.querySelectorAll("#avatarRow .chip").forEach(function(c){c.className="chip"});btn.className="chip sel"}
@@ -1070,7 +1096,7 @@ function nombreCuenta(){
   return n.slice(0,30);
 }
 function guardarPerfil(tipo,pinHash){
-  perfil={nombre:nombreCuenta(),avatar:avatarSel,tipo:tipo,pinHash:pinHash||"",mostrarNombre:true,desde:Date.now()};
+  perfil={nombre:nombreCuenta(),avatar:avatarSel,tipo:tipo,pinHash:pinHash||"",mostrarNombre:false,desde:Date.now()};
   save("perfil",perfil);renderCuenta();
   toast("👋 ¡Bienvenido, "+perfil.nombre+"!");beep(2);
   speak("Bienvenido, "+perfil.nombre);
@@ -1081,6 +1107,18 @@ function crearPersonal(){
   var pin=(document.getElementById("cuentaPin").value||"").trim();
   if(pin.length<4){toast("Tu PIN necesita al menos 4 números 🔐");return}
   huella(pin).then(function(h){guardarPerfil("personal",h)});
+}
+function crearWhatsApp(){
+  if(!nombreCuenta())return;
+  var num=(document.getElementById("cuentaWhats").value||"").replace(/\D/g,"");
+  if(num.length<10){toast("Escribe tu WhatsApp de 10 dígitos 💬");return}
+  perfil={nombre:nombreCuenta(),avatar:avatarSel,tipo:"whatsapp",pinHash:"",mostrarNombre:false,desde:Date.now()};
+  save("perfil",perfil);save("whatsPrivado",num);renderCuenta();
+  toast("💬 ¡Bienvenido, "+perfil.nombre+"!");beep(2);speak("Bienvenido, "+perfil.nombre);
+}
+function compartirWhatsApp(){
+  var texto="🚌 ¿Dónde viene mi camión?\nSabe qué camión tomar, dónde esperarlo y cuándo llega, con mapa en vivo y reportes de vecinos. Gratis y fácil para cualquier edad:\nhttps://elthorvalencia-collab.github.io/donde-viene-mi-camion-app/\nCompártelo con tu familia y vecinos 🙏 © Héctor Valencia";
+  window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank");
 }
 function redSocial(red){
   document.getElementById("socialMsg").innerHTML=
@@ -1119,7 +1157,103 @@ function borrarMisDatos(){
   setTimeout(function(){location.reload()},900);
 }
 
-renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();renderCuenta();
+
+/* ===== Alertas reales del mundo y riesgos de vecinos =====
+   Fuentes publicas en vivo: USGS (sismos), Open-Meteo (clima), NWS (alertas oficiales EUA).
+   Solo se comparte informacion de transporte, rutas y riesgos: nunca datos personales. */
+var riesgos=[], riesgoSel="🌊 Inundación";
+var RIESGOS=["🌊 Inundación","🚗 Accidente","🚧 Calle cerrada","🚦 Semáforo fallando","⚠️ Zona de riesgo","🔥 Incendio","🌳 Árbol caído","🚨 Emergencia"];
+function renderRiesgoChips(){
+  var box=document.getElementById("riesgoChips");if(!box)return;
+  box.innerHTML=RIESGOS.map(function(r){
+    return '<button class="chip'+(r===riesgoSel?" sel":"")+'" onclick="riesgoSel=\''+r+'\';renderRiesgoChips()">'+r+'</button>';
+  }).join("");
+}
+function reportarRiesgo(){
+  var lugar=(document.getElementById("riesgoLugar").value||"").trim();
+  if(!lugar){toast("Escribe dónde es el riesgo 🙂");return}
+  function enviar(lat,lng){
+    var m={id:"r"+Date.now().toString(36),tipo:riesgoSel,lugar:lugar.slice(0,80),lat:lat,lng:lng,ts:Date.now()};
+    riesgos.unshift(m);renderRiesgos();
+    if(canal&&canal.connected)canal.publish("dvmc/hectorvalencia/tampico/v1/riesgo/"+m.id,JSON.stringify(m),{retain:true,qos:0});
+    addPoints(10,"por avisar del riesgo");toast("⚠️ Aviso enviado a los vecinos. ¡Cuídate!");
+  }
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(
+    function(p){enviar(p.coords.latitude,p.coords.longitude)},
+    function(){enviar(null,null)},{timeout:8000});
+  else enviar(null,null);
+}
+function renderRiesgos(){
+  var box=document.getElementById("riesgosLista");if(!box)return;
+  var recientes=riesgos.filter(function(r){return Date.now()-r.ts<6*3600000}).slice(0,8);
+  box.innerHTML=recientes.length?recientes.map(function(r){
+    return '<div class="report" style="border-left-color:#b3261e"><b>'+r.tipo+'</b> · '+r.lugar+
+      '<br><span class="muted">hace '+hace(r.ts)+' · aviso de vecino</span>'+
+      (r.lat?' · <a href="https://www.google.com/maps?q='+r.lat+','+r.lng+'" target="_blank" rel="noopener"><b>Ver en el mapa</b></a>':'')+'</div>';
+  }).join(""):'<p class="muted">Sin riesgos reportados cerca por ahora. ✅</p>';
+}
+function sosWhatsApp(){
+  if(!navigator.geolocation){toast("Tu celular no dejó usar la ubicación 😕");return}
+  toast("🆘 Obteniendo tu ubicación…");
+  navigator.geolocation.getCurrentPosition(function(p){
+    var texto="🆘 Necesito ayuda. Estoy aquí: https://www.google.com/maps?q="+p.coords.latitude+","+p.coords.longitude;
+    window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank");
+  },function(){toast("No se pudo obtener tu ubicación 🙏")},{enableHighAccuracy:true,timeout:15000});
+}
+function centroActual(){
+  if(miCiudad&&miCiudad.lat)return {lat:miCiudad.lat,lng:miCiudad.lng,nombre:miCiudad.nombre};
+  return {lat:22.21,lng:-97.85,nombre:"Tampico, Madero y Altamira"};
+}
+function cargarAlertas(){
+  var box=document.getElementById("alertasBox");if(!box)return;
+  var c=centroActual(), partes=[], pendientes=3;
+  function listo(){
+    if(--pendientes>0)return;
+    box.innerHTML=partes.length?partes.join(""):'<p class="muted">✅ Sin alertas graves cerca de '+c.nombre+' por ahora.</p>';
+  }
+  /* Sismos reales USGS, ultimas 24 h */
+  fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson")
+    .then(function(r){return r.json()}).then(function(d){
+      var cerca=(d.features||[]).map(function(f){
+        var co=f.geometry.coordinates;
+        return {mag:f.properties.mag,lugar:f.properties.place,ts:f.properties.time,
+                km:Math.round(distM(c.lat,c.lng,co[1],co[0])/1000),url:f.properties.url};
+      }).filter(function(x){return x.km<1500}).sort(function(a,b){return a.km-b.km}).slice(0,3);
+      cerca.forEach(function(x){
+        partes.push('<div class="report" style="border-left-color:#b3261e"><b>🌎 Sismo magnitud '+x.mag+'</b> · '+x.lugar+
+          '<br><span class="muted">a unos '+x.km+' km de ti · hace '+hace(x.ts)+' · fuente USGS</span></div>');
+      });
+      listo();
+    }).catch(listo);
+  /* Clima severo Open-Meteo */
+  fetch("https://api.open-meteo.com/v1/forecast?latitude="+c.lat+"&longitude="+c.lng+
+        "&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code&timezone=auto")
+    .then(function(r){return r.json()}).then(function(d){
+      var a=d.current||{}, avisos=[];
+      if(a.precipitation>=5)avisos.push("🌧️ Lluvia fuerte ahora ("+a.precipitation+" mm): cuidado con inundaciones y calles resbalosas.");
+      else if(a.precipitation>0)avisos.push("🌦️ Está lloviendo ("+a.precipitation+" mm): los camiones pueden tardar más.");
+      if(a.wind_gusts_10m>=60)avisos.push("💨 Viento muy fuerte (ráfagas de "+Math.round(a.wind_gusts_10m)+" km/h): cuidado con árboles y anuncios.");
+      if(a.temperature_2m>=38)avisos.push("🥵 Calor extremo ("+Math.round(a.temperature_2m)+"°C): lleva agua y busca sombra en la parada.");
+      if([95,96,99].indexOf(a.weather_code)>=0)avisos.push("⛈️ Tormenta eléctrica en la zona: no te refugies bajo árboles ni postes.");
+      avisos.forEach(function(t){
+        partes.push('<div class="report" style="border-left-color:#ff8a00"><b>'+t+'</b><br><span class="muted">'+c.nombre+' · clima en vivo</span></div>');
+      });
+      if(!avisos.length)partes.push('<div class="report" style="border-left-color:#0aa06e"><b>☀️ Clima tranquilo en '+c.nombre+'</b> · '+Math.round(a.temperature_2m||0)+'°C, viento '+Math.round(a.wind_speed_10m||0)+' km/h<br><span class="muted">clima en vivo, actualizado</span></div>');
+      listo();
+    }).catch(listo);
+  /* Alertas oficiales NWS (cuando la persona esta en EUA) */
+  fetch("https://api.weather.gov/alerts/active?point="+c.lat+","+c.lng)
+    .then(function(r){return r.json()}).then(function(d){
+      (d.features||[]).slice(0,3).forEach(function(f){
+        partes.push('<div class="report" style="border-left-color:#b3261e"><b>🚨 '+f.properties.event+'</b> · '+f.properties.areaDesc+
+          '<br><span class="muted">alerta oficial · '+(f.properties.severity||"")+'</span></div>');
+      });
+      listo();
+    }).catch(listo);
+}
+
+renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();renderCuenta();renderRiesgoChips();renderRiesgos();cargarAlertas();
+setInterval(cargarAlertas,10*60000);
 var _barrio=load("barrio","");if(_barrio)document.getElementById("miBarrio").value=_barrio;
 setTimeout(function(){initMap();dibujarRutasAprendidas()},400);
 </script>
