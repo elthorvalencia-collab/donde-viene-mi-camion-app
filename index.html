@@ -89,10 +89,53 @@
   .legal ul{margin:6px 0;padding-left:22px}
   .legal a{color:#0b5fa5;font-weight:800}
   .enlaceLegal{display:block;text-align:center;text-decoration:none}
+
+  /* ===== v8.0 Super inteligente ===== */
+  #introHV{position:fixed;inset:0;z-index:200;background:linear-gradient(180deg,#073b63 0%,#0b5fa5 55%,#0aa6c2 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .45s}
+  #introHV.oculta{opacity:0;pointer-events:none}
+  #introHV .sol{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7ae,#ffd23f 55%,#ff8a00);box-shadow:0 0 46px rgba(255,210,63,.85);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:1000;color:#073b63;letter-spacing:1px}
+  #introHV h1{font-size:30px;margin:16px 0 2px;line-height:1.15}
+  #introHV p{font-size:17px;margin:4px 0;opacity:.95}
+  #introHV .ola{font-size:34px;line-height:1;margin:8px 0 2px}
+  #introHV button{margin-top:18px;background:#fff;color:#0b5fa5;font-size:18px;padding:13px 30px;border-radius:999px}
+  .chat{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:340px;overflow-y:auto}
+  .burbuja{max-width:92%;padding:12px 14px;border-radius:18px;font-size:16px;line-height:1.45}
+  .burbuja.yo{align-self:flex-end;background:#0b5fa5;color:#fff;border-bottom-right-radius:6px}
+  .burbuja.bot{align-self:flex-start;background:#f2f9ff;border:2px solid #dcebf5;border-bottom-left-radius:6px}
+  .pasos{margin:8px 0;padding-left:24px;font-size:16px;line-height:1.6}
+  .mapwrap{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 14px 28px rgba(7,59,99,.28),inset 0 0 0 2px rgba(11,95,165,.25)}
+  .mapwrap:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.20),transparent 28%,transparent 72%,rgba(7,59,99,.20));z-index:500}
+  #map{filter:saturate(1.18) contrast(1.05)}
+  #map.map-night{filter:none}
+  #map.map-night .leaflet-tile-pane{filter:invert(90%) hue-rotate(180deg) brightness(.82) contrast(.96) saturate(.8)}
+  .leaflet-marker-icon{filter:drop-shadow(0 5px 5px rgba(0,0,0,.45))}
+  .leyenda{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  body.grande{font-size:20px}
+  body.grande .card p,body.grande .burbuja,body.grande .pasos{font-size:20px;line-height:1.55}
+  body.grande .card h2{font-size:27px}
+  body.grande .big{font-size:24px;padding:20px}
+  body.grande input[type=text],body.grande select{font-size:22px;padding:18px}
+  body.grande .route .name{font-size:24px}
+  body.grande nav button{font-size:16px}
+  body.grande nav button .ic{font-size:30px}
+  .gigante{font-size:26px!important;padding:24px!important;border-radius:22px}
+  .tabs{display:flex;gap:8px;margin:10px 0}
+  .tabs button{flex:1;padding:13px 6px;font-size:16px;background:#e8f2fa;color:#0b5fa5;border:2px solid #bcd8ec}
+  .tabs button.on{background:#0b5fa5;color:#fff}
+  .precio{display:flex;justify-content:space-between;gap:10px;background:#f2f9ff;border-radius:14px;padding:13px;margin:0 0 8px;font-size:16px}
   @media (max-width:380px){header h1{font-size:26px}.route .name{font-size:18px}}
 </style>
 </head>
 <body>
+
+<div id="introHV" role="dialog" aria-label="Bienvenida de Héctor Valencia">
+  <div class="sol">HV</div>
+  <div class="ola">🌊</div>
+  <h1>¿Dónde viene mi camión?</h1>
+  <p>☀️ Sol del Golfo · Tampico, Madero y Altamira</p>
+  <p><b>Héctor Valencia</b> · v8.0 Súper inteligente</p>
+  <button onclick="cerrarIntro()">Saltar →</button>
+</div>
 
 <header>
   <div class="bus">🚌</div>
@@ -115,6 +158,41 @@
       <div id="cuentaBox"></div>
     </div>
 
+
+    <div class="card" style="border:3px solid #ffd23f">
+      <h2>🤖 Asistente inteligente</h2>
+      <p class="muted">Háblale o escríbele normal: «Voy a la Borreguera», «¿Cuál me deja en Altamira?» y te arma el plan con rutas de la lista, dónde esperar y aviso de bajada. Sin inventar horarios ni precios.</p>
+      <div class="chat" id="asistenteChat">
+        <div class="burbuja bot">🚌 ¡Hola! Soy tu asistente. Dime a dónde vas y te digo qué camión buscar, paso a paso.</div>
+      </div>
+      <input type="text" id="asistenteTexto" placeholder="Ejemplo: Voy a la Borreguera con mi mamá" onkeydown="if(event.key==='Enter')asistenteEnviar()">
+      <div style="height:10px"></div>
+      <div class="row">
+        <button class="big" onclick="asistenteEnviar()">Enviar</button>
+        <button class="big blue" onclick="asistenteVoz()">🎙️ Hablar</button>
+      </div>
+      <div class="chiprow">
+        <button class="chip" onclick="asistentePregunta('Voy a la Borreguera')">Borreguera</button>
+        <button class="chip" onclick="asistentePregunta('¿Cuál me deja en Altamira?')">Altamira</button>
+        <button class="chip" onclick="asistentePregunta('Voy a Las Flores')">Las Flores</button>
+        <button class="chip" onclick="asistentePregunta('Voy a Madero')">Madero</button>
+      </div>
+      <div id="asistentePlan"></div>
+    </div>
+
+    <div class="card" style="border:3px solid #0aa06e">
+      <h2>👵 Modo abuelos y niños</h2>
+      <p class="muted">Letras enormes, un botón grande y guía hablando paso a paso. Ideal para mamá, abuelos y niños acompañados.</p>
+      <button class="big green gigante" id="abuelosBtn" onclick="toggleAbuelos()">👵 Letras enormes</button>
+      <div style="height:10px"></div>
+      <input type="text" id="abueloDestino" placeholder="¿A dónde vas? Ejemplo: Borreguera">
+      <div style="height:10px"></div>
+      <button class="big gigante" onclick="guiaAbuelos()">🔊 Guíame hablando</button>
+      <div id="abueloGuia"></div>
+      <div style="height:10px"></div>
+      <button class="big ghost" onclick="avisarFamiliaAbuelos()">💬 Avisar a mi familia por WhatsApp</button>
+    </div>
+
     <div class="card legal">
       <h2>ℹ️ Información y legal</h2>
       <p class="muted">Qué es esta app, cómo funciona, qué datos usa, sus límites honestos y las reglas de uso, explicado fácil.</p>
@@ -133,7 +211,7 @@
       <input type="text" id="riesgoLugar" placeholder="¿Dónde es el riesgo? Ejemplo: Av. Hidalgo, inundado">
       <div style="height:10px"></div>
       <button class="big" style="background:#b3261e" onclick="reportarRiesgo()">⚠️ Reportar situación de riesgo</button>
-      <div id="riesgosLista" style="margin-top:10px"></div>
+      <div id="riesgosLista" style="margin-top:10px"></div><div style="height:10px"></div><button class="big blue" onclick="ciudadSegura()">🛡️ Ciudad segura: revisar mi ruta</button><div id="ciudadSeguraBox"></div>
       <div style="height:10px"></div>
       <div class="row">
         <a class="big" style="background:#b3261e;text-align:center;text-decoration:none;display:block" href="tel:911">📞 Emergencia 911</a>
@@ -193,10 +271,23 @@
       <div id="destinoRes"></div>
     </div>
 
+
     <div class="card">
-      <h2>🛰️ Mapa en vivo</h2>
-      <p class="muted">Mapa gratis con vista de satélite, tu ubicación por GPS y las paradas cercanas de verdad. Tu ubicación solo se usa cuando tú la activas.</p>
-      <div id="map"></div>
+      <h2>🧭 Viaje completo</h2>
+      <p class="muted">Plan camina + camión + camina, con transbordo explicado si hace falta y plan B. Paradas y horarios exactos: por confirmar.</p>
+      <input type="text" id="viajeOrigen" placeholder="¿De dónde sales? Ejemplo: Madero">
+      <div style="height:10px"></div>
+      <input type="text" id="viajeDestino" placeholder="¿A dónde vas? Ejemplo: Borreguera">
+      <div style="height:10px"></div>
+      <button class="big" onclick="planViajeCompleto()">🧭 Armar mi viaje completo</button>
+      <div id="viajeBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>🛰️ Mapa vivo</h2>
+      <p class="muted">Mapa vivo con profundidad visual, vista de satélite, camiones con estela, tu ubicación por GPS y paradas cercanas destacadas. Tu ubicación solo se usa cuando tú la activas.</p>
+      <div class="mapwrap"><div id="map"></div></div>
+      <div class="leyenda"><span class="tag ok">🚌 Camión en vivo</span><span class="tag">〰️ Estela = por dónde ya pasó</span><span class="tag">🚏 Parada cercana</span><span class="tag">📍 Tú</span></div>
       <div style="height:10px"></div>
       <div class="row">
         <button class="big blue" onclick="miUbicacion()">📍 Mi ubicación</button>
@@ -225,7 +316,7 @@
       <select id="cerebroRuta"></select>
       <div style="height:10px"></div>
       <button class="big blue" onclick="predecirCerebro()">🧠 ¿Cómo viene esta ruta a esta hora?</button>
-      <div id="cerebroBox"></div>
+      <div id="cerebroBox"></div><div style="height:10px"></div><button class="big" onclick="predecirRetraso()">🔮 Predecir retraso con hora, día y clima</button><div id="retrasoBox"></div>
     </div>
 
     <div class="card">
@@ -264,6 +355,44 @@
       <div style="height:10px"></div>
       <button class="big ghost" onclick="sumarBarrio()">Sumar mis puntos a mi barrio</button>
       <div id="rankingBarrios" style="margin-top:10px"></div>
+    </div>
+
+
+    <div class="card">
+      <h2>🧑‍✈️ Choferes aliados</h2>
+      <p class="muted">Chofer: elige tu ruta, pon tu unidad y enciende tu GPS. Tu camión se ve exacto, ganas puntos y premios locales por ayudar a tus pasajeros. No uses el celular manejando: actívalo antes de salir.</p>
+      <select id="choferRuta"></select>
+      <div style="height:10px"></div>
+      <input type="text" id="unidadChoferV8" placeholder="Número de unidad. Ejemplo: 123">
+      <div style="height:10px"></div>
+      <button class="big" onclick="activarChoferV8()">🧑‍✈️ Soy el chofer, encender mi GPS</button>
+      <div id="choferPremios" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏆 Liga total</h2>
+      <p class="muted" id="temporadaInfo"></p>
+      <div class="tabs">
+        <button id="ligaTab-barrios" class="on" onclick="verLiga('barrios')">🏘️ Barrios</button>
+        <button id="ligaTab-escuelas" onclick="verLiga('escuelas')">🎒 Escuelas</button>
+        <button id="ligaTab-rutas" onclick="verLiga('rutas')">🚌 Rutas</button>
+      </div>
+      <input type="text" id="miEscuela" placeholder="Tu escuela. Ejemplo: Secundaria de mi colonia">
+      <div style="height:10px"></div>
+      <button class="big ghost" onclick="sumarEscuela()">Sumar mis puntos a mi escuela</button>
+      <div id="ligaBox" style="margin-top:10px"></div>
+      <div class="medallas" id="ligaMedallas"></div>
+    </div>
+
+    <div class="card">
+      <h2>📱 Descarga en Android y iPhone</h2>
+      <p><b>Android:</b> abre el enlace en Chrome, toca ⋮ y luego «Instalar app».</p>
+      <p><b>iPhone:</b> abre el enlace en Safari, toca Compartir y luego «Agregar a pantalla de inicio».</p>
+      <div class="row">
+        <button class="big blue" onclick="instalarApp()">⬇️ Instalar app</button>
+        <button class="big green" onclick="invitar()">📲 Compartir</button>
+      </div>
+      <p class="muted">Gratis, sin tienda. La app se actualiza sola al abrir el enlace.</p>
     </div>
 
     <h2 style="font-size:22px;margin:18px 2px 10px">🛣️ Tus rutas</h2>
@@ -338,6 +467,19 @@
       <button class="big green" onclick="publicarNegocio()">Publicar mi negocio en el mapa</button>
       <div id="negociosLista" style="margin-top:12px"></div>
       <div id="cuponBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏪 Panel de mi negocio</h2>
+      <p class="muted">Cupones generados y contados en este celular. Precios accesibles propuestos, todavía <b>por confirmar</b>: nada se cobra en prueba.</p>
+      <select id="panelNegocio"></select>
+      <div style="height:10px"></div>
+      <button class="big green" onclick="generarCuponPanel()">🎟️ Generar cupón QR</button>
+      <div id="panelNegocioBox" style="margin-top:10px"></div>
+      <div class="precio"><span>🌱 Vecino · anuncio en tu parada</span><b>$29/mes*</b></div>
+      <div class="precio"><span>🏪 Negocio · cupones QR + mapa</span><b>$49/mes*</b></div>
+      <div class="precio"><span>👑 Negocio estrella · destacado</span><b>$99/mes*</b></div>
+      <p class="muted">* Precios propuestos por confirmar con Héctor Valencia. En prueba todo es gratis; nadie paga sin aceptarlo antes.</p>
     </div>
     <div class="card">
       <h2>📲 Descarga y comparte la app</h2>
@@ -444,7 +586,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v7.1 · Mega: cerebro, voz, familia, retos e información legal<br>
+    ¿Dónde viene mi camión? v8.0 · Súper inteligente: asistente, cerebro predictivo, mapa vivo, abuelos, choferes y liga total<br>
     © 2026 Héctor Valencia · Todos los derechos reservados<br>
     <a href="#" onclick="go('legal');return false">ℹ️ Información y legal</a> · <a href="legal.html">Términos</a> · <a href="privacidad.html">Privacidad</a>
   </footer>
@@ -1203,6 +1345,7 @@ function renderNegocios(){
   if(map)negocios.forEach(function(n){
     L.marker([n.lat,n.lng]).addTo(map).bindPopup("🏪 <b>"+n.nombre+"</b><br>"+n.oferta);
   });
+  if(typeof renderPanelNegocio==="function")renderPanelNegocio();
 }
 
 
@@ -1458,7 +1601,7 @@ function cargarAlertas(){
     }).catch(listo);
 }
 
-/* ===== v7.1 Mega: cerebro, noche, voz, familia, retos, cupones, alternas ===== */
+/* ===== v8.0 Mega: cerebro, noche, voz, familia, retos, cupones, alternas ===== */
 function escHtml(t){return String(t||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function hace(ts){return timeAgo(ts).replace(/^hace /,"")}
 function addPoints(n,por){points+=n;save("points",points);renderRoutes();renderRetos();toast("⭐ +"+n+" puntos "+(por||""))}
@@ -1611,7 +1754,297 @@ function alternaHtml(r){
   }).join(" ")+'<br><span class="muted">Alterna sugerida de la lista de rutas; confirma el letrero antes de subirte.</span>';
 }
 
-renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();renderCuenta();setTimeout(iniciarGoogle,600);renderRiesgoChips();renderRiesgos();cargarAlertas();renderCerebroSel();renderSala();renderRetos();
+
+/* ===== v8.0 Super inteligente ===== */
+function cerrarIntro(){var e=document.getElementById("introHV");if(e)e.className="oculta"}
+setTimeout(cerrarIntro,2500);
+function buscarRutasTexto(q){
+  q=norm(q||"");
+  var limpio=q.replace(/voy a|quiero ir a|llevame a|llévame a|como llego a|cómo llego a|cual me deja en|cuál me deja en|que camion|qué camión|con mi mama|con mi mamá|por favor/g," ").trim();
+  var palabras=limpio.split(/\s+/).filter(function(w){return w.length>2&&["para","con","una","los","las","del","que","cual","donde","voy"].indexOf(w)<0});
+  if(!palabras.length&&limpio)palabras=[limpio];
+  return ROUTES.map(function(r){
+    var texto=norm(r.name+" "+r.zone+" "+r.letrero+" "+r.info+" "+(myStops[r.id]||[]).join(" "));
+    var score=0;
+    palabras.forEach(function(w){if(texto.indexOf(w)>=0)score+=w.length});
+    if(limpio&&texto.indexOf(limpio)>=0)score+=20;
+    return {r:r,score:score};
+  }).filter(function(x){return x.score>0}).sort(function(a,b){return b.score-a.score}).map(function(x){return x.r});
+}
+function planRutaHtml(r,destino){
+  var lr=lastReport(r.id), rv=remoteLive[r.id];
+  var vivo=(rv&&Date.now()-rv.ts<90000)?"🛰️ Hay un camión en vivo ahorita en el mapa.":"Sin camión en vivo ahorita; un reporte de vecino lo activa.";
+  return '<ol class="pasos">'+
+    '<li>🚏 Camina a tu parada más cercana y espera en un lugar seguro, con sombra si hay.</li>'+
+    '<li>👀 Busca el letrero <b>«'+escHtml(r.letrero)+'»</b> ('+escHtml(r.name)+').</li>'+
+    '<li>🙋 Pregunta al chofer: «¿Va para '+escHtml(destino||"mi destino")+'?» antes de subirte.</li>'+
+    '<li>🔔 Ya arriba, pon tu aviso de bajada en la pestaña «Mi aviso».</li>'+
+    '<li>🚶 Baja con cuidado y camina a tu destino.</li></ol>'+
+    '<p><span class="tag ok">'+escHtml(r.info)+'</span><span class="tag">Precio: por confirmar</span><span class="tag">Horario: por confirmar</span></p>'+
+    '<p class="muted">'+vivo+(lr?" Último reporte: "+escHtml(lr.type)+" "+timeAgo(lr.ts)+".":"")+'</p>'+
+    '<div class="row"><button class="big blue" onclick="openRoute(\''+r.id+'\')">Ver esta ruta</button>'+
+    '<button class="big ghost" onclick="go(\'aviso\')">🔔 Aviso de bajada</button></div>';
+}
+function asistenteBurbuja(texto,quien){
+  var chat=document.getElementById("asistenteChat");if(!chat)return;
+  var d=document.createElement("div");d.className="burbuja "+quien;d.innerHTML=texto;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+}
+function asistenteResponder(texto){
+  var hits=buscarRutasTexto(texto);
+  var destino=texto.replace(/^(voy a|quiero ir a|llévame a|llevame a|¿?cu[aá]l me deja en)\s+/i,"").replace(/\?/g,"").trim();
+  if(!hits.length){
+    asistenteBurbuja("Todavía no tengo una ruta confirmada para eso y no te invento una. 🙏 Prueba con Borreguera, Altamira, Las Flores, Madero o Serapio Venegas, o agrega tu ruta abajo.","bot");
+    document.getElementById("asistentePlan").innerHTML="";
+    speak("Todavía no tengo una ruta confirmada para eso. Prueba con Borreguera, Altamira o Las Flores.");
+    return;
+  }
+  var r=hits[0];
+  asistenteBurbuja("🚌 Para <b>"+escHtml(destino||r.name)+"</b> busca <b>"+escHtml(r.name)+"</b>. Te dejo el plan paso a paso abajo. Confirma el letrero antes de subirte.","bot");
+  document.getElementById("asistentePlan").innerHTML='<div class="report" style="border-left-color:'+r.color+'"><b>'+r.icon+' Tu plan</b>'+planRutaHtml(r,destino)+'</div>'+
+    (hits.length>1?'<p class="muted">También puede servirte: '+hits.slice(1,3).map(function(x){return '<button class="chip" onclick="openRoute(\''+x.id+'\')">'+x.icon+' '+escHtml(x.name)+'</button>'}).join(" ")+'</p>':"");
+  speak("Para "+(destino||r.name)+" busca el camión "+r.name+". Pregunta al chofer antes de subirte y pon tu aviso de bajada.");
+}
+function asistenteEnviar(){
+  var inp=document.getElementById("asistenteTexto"), t=(inp.value||"").trim();
+  if(!t){toast("Dime a dónde vas 🙂");return}
+  asistenteBurbuja(escHtml(t),"yo");inp.value="";asistenteResponder(t);
+}
+function asistentePregunta(t){
+  asistenteBurbuja(escHtml(t),"yo");asistenteResponder(t);
+}
+function asistenteVoz(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast("🎙️ Tu navegador no deja escuchar voz; escribe o toca un botón");asistenteBurbuja("Tu navegador no deja escuchar voz aquí. Escríbeme tu destino o toca un botón de abajo. 🙂","bot");return}
+  var rec=new SR();rec.lang="es-MX";
+  asistenteBurbuja("🎙️ Te escucho… di por ejemplo: «Voy a la Borreguera»","bot");
+  rec.onresult=function(e){var t=e.results[0][0].transcript;asistenteBurbuja(escHtml(t),"yo");asistenteResponder(t)};
+  rec.onerror=function(){asistenteBurbuja("No te escuché bien, prueba otra vez 🎙️","bot")};
+  rec.start();
+}
+function toggleAbuelos(){
+  var on=document.body.classList.toggle("grande");
+  save("modoAbuelos",on);
+  document.getElementById("abuelosBtn").textContent=on?"👵 Letras normales":"👵 Letras enormes";
+  toast(on?"👵 Letras enormes activadas":"Letras normales");
+  if(on)speak("Modo abuelos activado. Letras enormes. Escribe a dónde vas y toca Guíame hablando.");
+}
+var guiaPasos=[], guiaIdx=0;
+function guiaAbuelos(){
+  var dest=(document.getElementById("abueloDestino").value||"").trim();
+  if(!dest){toast("Escribe a dónde vas 🙂");speak("Escribe a dónde vas");return}
+  var hits=buscarRutasTexto(dest);
+  var box=document.getElementById("abueloGuia");
+  if(!hits.length){
+    box.innerHTML='<p style="font-size:20px">Todavía no tengo esa ruta confirmada. Pide ayuda a tu familia o prueba: Borreguera, Altamira, Las Flores.</p>';
+    speak("Todavía no tengo esa ruta confirmada. Pide ayuda a tu familia.");return;
+  }
+  var r=hits[0];
+  guiaPasos=[
+    "Paso 1. Camina despacio a tu parada y espera en la sombra.",
+    "Paso 2. Busca el camión que diga "+r.letrero+".",
+    "Paso 3. Pregunta al chofer: ¿va para "+dest+"?",
+    "Paso 4. Súbete con cuidado, agárrate bien y siéntate.",
+    "Paso 5. Cuando estés cerca, pide tu parada con tiempo. ¡Buen viaje!"
+  ];
+  guiaIdx=0;
+  box.innerHTML='<div class="report" style="border-left-color:'+r.color+'"><b style="font-size:22px">'+r.icon+' '+escHtml(r.name)+'</b>'+
+    '<ol class="pasos">'+guiaPasos.map(function(x){return "<li>"+escHtml(x)+"</li>"}).join("")+'</ol>'+
+    '<button class="big blue gigante" onclick="siguientePasoGuia()">🔊 Escuchar paso a paso</button>'+
+    '<div style="height:10px"></div><button class="big ghost" onclick="openRoute(\''+r.id+'\')">Ver esta ruta</button></div>';
+  speak("Busca el camión "+r.name+". Toca Escuchar paso a paso y te guío hablando.");
+}
+function siguientePasoGuia(){
+  if(!guiaPasos.length)return;
+  if(guiaIdx>=guiaPasos.length){speak("Ya terminamos. ¡Buen viaje!");guiaIdx=0;return}
+  speak(guiaPasos[guiaIdx]);toast(guiaPasos[guiaIdx]);guiaIdx++;
+}
+function avisarFamiliaAbuelos(){
+  var dest=(document.getElementById("abueloDestino").value||"").trim();
+  var txt="👵 Voy en camino"+(dest?" a "+dest:"")+". Sígueme en ¿Dónde viene mi camión?: "+APP_URL+" © Héctor Valencia";
+  window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+}
+function planViajeCompleto(){
+  var origen=(document.getElementById("viajeOrigen").value||"").trim();
+  var destino=(document.getElementById("viajeDestino").value||"").trim();
+  var box=document.getElementById("viajeBox");
+  if(!destino){toast("Escribe a dónde vas 🙂");return}
+  var hitsD=buscarRutasTexto(destino), hitsO=origen?buscarRutasTexto(origen):[];
+  if(!hitsD.length){box.innerHTML='<p>Todavía no tengo ruta confirmada para <b>'+escHtml(destino)+'</b> y no invento una. Agrégala abajo o prueba otro destino. 🙏</p>';return}
+  var directa=hitsD.filter(function(r){return hitsO.indexOf(r)>=0})[0];
+  var principal=directa||hitsD[0];
+  var transbordo="";
+  if(origen&&hitsO.length&&!directa){
+    transbordo='<li>🔀 <b>Transbordo:</b> primero busca <b>'+escHtml(hitsO[0].name)+'</b>, baja en un punto conocido y luego toma <b>'+escHtml(principal.name)+'</b>. Pregunta al chofer dónde bajar para transbordar; el punto exacto está por confirmar.</li>';
+  }
+  var planB=hitsD.filter(function(r){return r.id!==principal.id})[0];
+  box.innerHTML='<div class="report" style="border-left-color:'+principal.color+';margin-top:10px"><b>🧭 Tu viaje '+(origen?"de "+escHtml(origen)+" ":"")+'a '+escHtml(destino)+'</b>'+
+    '<ol class="pasos"><li>🚶 <b>Camina</b> a tu parada cercana, por calles conocidas y con luz.</li>'+
+    '<li>🚌 <b>Camión:</b> busca el letrero <b>«'+escHtml(principal.letrero)+'»</b> y pregunta al chofer si va para '+escHtml(destino)+'.</li>'+
+    transbordo+
+    '<li>🔔 Pon tu aviso de bajada en «Mi aviso».</li>'+
+    '<li>🚶 <b>Camina</b> de la parada a tu destino con cuidado.</li></ol>'+
+    (planB?'<p><b>Plan B:</b> si tarda, considera <button class="chip" onclick="openRoute(\''+planB.id+'\')">'+planB.icon+' '+escHtml(planB.name)+'</button> confirmando el letrero.</p>':"")+
+    '<p class="muted">Precio y horario: por confirmar. La llegada es exacta solo con GPS en vivo de un vecino o chofer.</p>'+
+    '<button class="big blue" onclick="openRoute(\''+principal.id+'\')">Ver la ruta principal</button></div>';
+  speak("Tu viaje a "+destino+": camina a tu parada, busca el camión "+principal.name+", pregunta al chofer y pon tu aviso de bajada.");
+}
+function predecirRetraso(){
+  var id=document.getElementById("cerebroRuta").value;
+  var r=ROUTES.filter(function(x){return x.id===id})[0];
+  var box=document.getElementById("retrasoBox");
+  var ahora=new Date(), hora=ahora.getHours(), dia=ahora.getDay();
+  var trips=(load("trips",{})[id]||[]), reps=reports.filter(function(x){return x.route===id});
+  var muestras=trips.length+reps.length;
+  box.innerHTML='<p class="muted">🔮 Revisando hora, día, tus datos y el clima en vivo…</p>';
+  var c=centroActual();
+  fetch("https://api.open-meteo.com/v1/forecast?latitude="+c.lat+"&longitude="+c.lng+"&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code&timezone=auto")
+  .then(function(x){return x.json()}).then(function(d){mostrarRetraso(r,d.current||{},muestras,reps,hora,dia)})
+  .catch(function(){mostrarRetraso(r,null,muestras,reps,hora,dia)});
+}
+function mostrarRetraso(r,clima,muestras,reps,hora,dia){
+  var box=document.getElementById("retrasoBox");
+  var factores=[], retraso=0;
+  if((hora>=6&&hora<=9)||(hora>=17&&hora<=20)){retraso+=5;factores.push("🕐 Hora pico: suele haber más tráfico (+5 min aprox.)")}
+  if(dia===5){retraso+=3;factores.push("📅 Viernes: más movimiento en la zona (+3 min aprox.)")}
+  if(dia===0){factores.push("📅 Domingo: suele haber menos camiones; horario por confirmar")}
+  var tardas=reps.filter(function(x){return /tarda|lleno/i.test(x.type||"")}).length;
+  if(tardas){var extra=Math.min(10,tardas*3);retraso+=extra;factores.push("📣 Vecinos reportaron tardanza o camión lleno "+tardas+" vez/veces (+"+extra+" min aprox.)")}
+  if(clima){
+    if(clima.precipitation>=5){retraso+=8;factores.push("🌧️ Lluvia fuerte ahora: posible retraso (+8 min aprox.) y cuidado con inundaciones")}
+    else if(clima.precipitation>0){retraso+=4;factores.push("🌦️ Está lloviendo: posible retraso (+4 min aprox.)")}
+    if(clima.wind_gusts_10m>=60){retraso+=4;factores.push("💨 Viento muy fuerte: posible retraso (+4 min aprox.)")}
+    if(clima.temperature_2m>=38)factores.push("🥵 Calor extremo: lleva agua y busca sombra");
+    if([95,96,99].indexOf(clima.weather_code)>=0){retraso+=8;factores.push("⛈️ Tormenta eléctrica: posible retraso (+8 min aprox.)")}
+  }else factores.push("📶 Sin clima en vivo ahorita; predicción solo con hora, día y tus datos");
+  var confianza=muestras>=10?80:muestras>=5?60:muestras>=1?40:25;
+  var sinDatos=muestras===0;
+  box.innerHTML='<div class="report" style="border-left-color:'+r.color+';margin-top:10px"><b>🔮 '+escHtml(r.name)+'</b><br>'+
+    (sinDatos?"Todavía <b>no tengo viajes ni reportes</b> de esta ruta en tu celular, así que esto es solo una guía por hora, día y clima, no un horario. Viaja con GPS en vivo o reporta y aprendo de verdad.<br>":"")+
+    (retraso>0?"Retraso probable: <b>unos "+retraso+" minutos extra</b>. Sal con tiempo.<br>":"Sin señales de retraso fuerte ahorita. Aun así, sal con tiempo.<br>")+
+    factores.map(function(f){return "• "+f}).join("<br>")+
+    '<br><span class="muted">Confianza: '+confianza+'% · '+muestras+' dato(s) reales tuyos + clima Open-Meteo. No es horario oficial.</span></div>';
+  speak(retraso>0?"Cerebro predictivo: posible retraso de unos "+retraso+" minutos en "+r.name+". Sal con tiempo.":"Cerebro predictivo: sin retraso fuerte en "+r.name+". Sal con tiempo de todos modos.");
+}
+function ciudadSegura(){
+  var box=document.getElementById("ciudadSeguraBox");
+  var favRutas=ROUTES.filter(function(r){return favs.indexOf(r.id)>=0});
+  var html="";
+  if(riesgos.length){
+    html=riesgos.slice(0,5).map(function(r){
+      return '<div class="report" style="border-left-color:#b3261e;margin-top:10px"><b>'+escHtml(r.tipo)+'</b> · '+escHtml(r.lugar||"lugar por confirmar")+'<br><span class="muted">'+timeAgo(r.ts)+'</span>'+alternaHtml(r)+'</div>';
+    }).join("");
+  }else{
+    html='<div class="report" style="border-left-color:#0aa06e;margin-top:10px"><b>✅ Sin riesgos reportados por vecinos ahorita.</b><br><span class="muted">Revisa también las alertas de clima y sismos de arriba. Ante emergencia, 911.</span></div>';
+  }
+  if(favRutas.length)html+='<p class="muted">Tus rutas favoritas: '+favRutas.map(function(r){return escHtml(r.name)}).join(" · ")+'. Si un riesgo cae en tu camino, la alterna aparece junto al reporte.</p>';
+  box.innerHTML=html;
+  speak(riesgos.length?"Ciudad segura: hay riesgos reportados. Revisa la ruta alterna.":"Ciudad segura: sin riesgos reportados ahorita.");
+}
+function renderChoferSel(){
+  var sel=document.getElementById("choferRuta");if(!sel)return;
+  sel.innerHTML=ROUTES.map(function(r){return '<option value="'+r.id+'">'+r.icon+' '+escHtml(r.name)+'</option>'}).join("");
+  renderChoferPremios();
+}
+function renderChoferPremios(){
+  var box=document.getElementById("choferPremios");if(!box)return;
+  var st=load("choferStats",{viajes:0,puntos:0});
+  var premios=[];
+  if(st.viajes>=1)premios.push("🧑‍✈️ Chofer aliado");
+  if(st.viajes>=5)premios.push("🥈 Chofer estrella");
+  if(st.viajes>=15)premios.push("🥇 Leyenda de la ruta");
+  box.innerHTML='<p><span class="tag ok">🧑‍✈️ Viajes como chofer: '+st.viajes+'</span><span class="tag">⭐ Puntos de chofer: '+st.puntos+'</span></p>'+
+    (premios.length?'<p class="medallas"><b>Tus premios:</b> '+premios.join(" · ")+'</p>':'<p class="muted">Tus premios de chofer aparecen aquí: aliado, estrella y leyenda de la ruta.</p>');
+}
+function activarChoferV8(){
+  var id=document.getElementById("choferRuta").value;
+  current=ROUTES.filter(function(r){return r.id===id})[0];
+  window._chofer=true;
+  window._unidad=(document.getElementById("unidadChoferV8").value||"").trim();
+  var st=load("choferStats",{viajes:0,puntos:0});
+  st.viajes+=1;st.puntos+=30;save("choferStats",st);renderChoferPremios();
+  points+=30;save("points",points);renderRoutes();
+  if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){});
+  toast("🧑‍✈️ Modo chofer aliado: +30 puntos");
+  speak("Modo chofer aliado activado. Gracias por ayudar a tus pasajeros. No uses el celular manejando.");
+  toggleLive();
+}
+var ligaVista="barrios";
+function temporadaTexto(){
+  var meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  var d=new Date();
+  return "Temporada de "+meses[d.getMonth()]+" "+d.getFullYear()+" · el campeón se corona a fin de mes 👑";
+}
+function sumarEscuela(){
+  var e=(document.getElementById("miEscuela").value||"").trim();
+  if(!e){toast("Escribe tu escuela 🙂");return}
+  save("escuela",e);
+  var lista=load("ligaEscuelas",{});
+  lista[e]=Math.max(lista[e]||0,points);
+  save("ligaEscuelas",lista);
+  toast("🎒 Puntos sumados a "+e);verLiga("escuelas");
+}
+function verLiga(v){
+  ligaVista=v;
+  ["barrios","escuelas","rutas"].forEach(function(x){
+    var b=document.getElementById("ligaTab-"+x);if(b)b.className=(x===v?"on":"");
+  });
+  var box=document.getElementById("ligaBox");if(!box)return;
+  var lista=[];
+  if(v==="barrios"){
+    var por={};
+    Object.keys(rankingRemoto).forEach(function(k){var m=rankingRemoto[k];por[m.barrio]=(por[m.barrio]||0)+m.puntos});
+    var miB=load("barrio","");if(miB)por[miB]=Math.max(por[miB]||0,points);
+    lista=Object.keys(por).map(function(k){return {n:k,p:por[k]}});
+  }else if(v==="escuelas"){
+    var esc=load("ligaEscuelas",{});
+    lista=Object.keys(esc).map(function(k){return {n:k,p:esc[k]}});
+  }else{
+    var porR={};
+    reports.forEach(function(r){porR[r.routeName]=(porR[r.routeName]||0)+10});
+    var trips=load("trips",{});
+    Object.keys(trips).forEach(function(id){
+      var r=ROUTES.filter(function(x){return x.id===id})[0];
+      if(r)porR[r.name]=(porR[r.name]||0)+(trips[id]||[]).length*20;
+    });
+    lista=Object.keys(porR).map(function(k){return {n:k,p:porR[k]}});
+  }
+  lista.sort(function(a,b){return b.p-a.p});lista=lista.slice(0,8);
+  var medallas=["🥇","🥈","🥉"];
+  box.innerHTML=lista.length?lista.map(function(x,i){
+    return '<div class="stop"><span>'+(medallas[i]||"🏅")+' '+escHtml(x.n)+(i===0?' 👑':'')+'</span><span>'+x.p+' pts</span></div><div class="barra"><i style="width:'+Math.max(6,Math.round(x.p/Math.max(1,lista[0].p)*100))+'%"></i></div>';
+  }).join(""):'<p class="muted">Todavía no hay participantes aquí. ¡Sé el primero! 💪</p>';
+  var lm=document.getElementById("ligaMedallas");
+  if(lm)lm.innerHTML='<p class="muted">⭐ Tus puntos: '+points+' · 🔥 Racha: '+load("racha",0)+' día(s) · Las medallas se ganan reportando, viajando con GPS y completando el reto del día.</p>';
+}
+function renderPanelNegocio(){
+  var sel=document.getElementById("panelNegocio");if(!sel)return;
+  sel.innerHTML=negocios.length?negocios.map(function(n){return '<option value="'+n.id+'">🏪 '+escHtml(n.nombre)+'</option>'}).join(""):'<option value="">Todavía no capturas tu negocio</option>';
+  var box=document.getElementById("panelNegocioBox");if(!box)return;
+  var stats=load("cuponStats",{});
+  var total=Object.keys(stats).reduce(function(a,k){return a+stats[k]},0);
+  box.innerHTML='<p><span class="tag ok">🎟️ Cupones generados en este celular: '+total+'</span><span class="tag">🏪 Negocios capturados: '+negocios.length+'</span></p>'+
+    (negocios.length?"":'<p class="muted">Captura tu negocio arriba con «Publicar mi negocio en el mapa» y aquí generas sus cupones.</p>');
+}
+function generarCuponPanel(){
+  var sel=document.getElementById("panelNegocio");
+  var id=sel?sel.value:"";
+  if(!id){toast("Primero captura tu negocio arriba 🏪");return}
+  var stats=load("cuponStats",{});
+  stats[id]=(stats[id]||0)+1;save("cuponStats",stats);
+  renderPanelNegocio();
+  mostrarCupon(id);
+  toast("🎟️ Cupón generado · van "+stats[id]+" de este negocio");
+}
+function initV8(){
+  renderChoferSel();
+  var t=document.getElementById("temporadaInfo");if(t)t.textContent=temporadaTexto();
+  var esc=load("escuela","");var inp=document.getElementById("miEscuela");if(inp&&esc)inp.value=esc;
+  verLiga("barrios");renderPanelNegocio();
+  if(load("modoAbuelos",false)){document.body.classList.add("grande");var b=document.getElementById("abuelosBtn");if(b)b.textContent="👵 Letras normales"}
+}
+
+renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();renderCuenta();setTimeout(iniciarGoogle,600);renderRiesgoChips();renderRiesgos();cargarAlertas();renderCerebroSel();renderSala();renderRetos();initV8();
 setInterval(cargarAlertas,10*60000);
 var _barrio=load("barrio","");if(_barrio)document.getElementById("miBarrio").value=_barrio;
 setTimeout(function(){initMap();dibujarRutasAprendidas()},400);
