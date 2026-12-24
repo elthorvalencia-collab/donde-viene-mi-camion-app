@@ -169,6 +169,15 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2>🏆 Ranking de barrios</h2>
+      <p class="muted">El barrio que más reporta y ayuda, gana. Escribe tu colonia y suma tus puntos al ranking.</p>
+      <input type="text" id="miBarrio" placeholder="Tu colonia o barrio. Ejemplo: Borreguera">
+      <div style="height:10px"></div>
+      <button class="big ghost" onclick="sumarBarrio()">Sumar mis puntos a mi barrio</button>
+      <div id="rankingBarrios" style="margin-top:10px"></div>
+    </div>
+
     <h2 style="font-size:22px;margin:18px 2px 10px">🛣️ Tus rutas</h2>
     <input type="text" id="filtro" placeholder="🔎 Buscar ruta…" oninput="renderRoutes()" style="margin-bottom:12px">
     <div id="routes"></div>
@@ -204,6 +213,15 @@
       <p class="muted">Cuando llegue el momento, el celular vibra, suena y te dice en voz alta: «¡Prepárate, ya toca bajar!».</p>
     </div>
     <div class="card">
+      <h2>⏰ Alerta inteligente</h2>
+      <p>Te aviso cuando tu camión en vivo esté a pocos minutos de ti. Funciona con la app abierta o en segundo plano; con la app totalmente cerrada llegará en la versión de Play Store.</p>
+      <select id="alertaRuta"></select>
+      <div style="height:10px"></div>
+      <div class="chiprow" id="alertaMinChips"></div>
+      <button class="big" onclick="activarAlerta()">Activar mi alerta</button>
+      <p class="muted" id="alertaInfo"></p>
+    </div>
+    <div class="card">
       <h2>📍 Aviso por cercanía</h2>
       <p>Cuando estés en el lugar donde te bajas, guarda ese punto una sola vez. En tu próximo viaje, la app te avisa cuando estés cerca.</p>
       <button class="big blue" onclick="guardarBajada()">Guardar este lugar como mi bajada</button>
@@ -221,6 +239,16 @@
       <p class="muted">¿Tienes un negocio cerca de una parada? Anúnciate poquito a poco, a precio justo para la zona, y que te vean justo cuando la gente va pasando.</p>
       <button class="big" onclick="copiarAnuncio()">Quiero anunciar mi negocio</button>
       <p class="muted" id="anuncioMsg"></p>
+      <h2 style="margin-top:16px">📍 Pon tu negocio en el mapa</h2>
+      <p class="muted">Estando en tu negocio, captura su ubicación y tu oferta. Se comparte con los vecinos que van en camino. Precio de anuncio: por confirmar, poquito a poco y justo para la zona.</p>
+      <input type="text" id="negNombre" placeholder="Nombre del negocio">
+      <div style="height:10px"></div>
+      <input type="text" id="negOferta" placeholder="Tu oferta. Ejemplo: 2x1 en tacos los martes">
+      <div style="height:10px"></div>
+      <input type="text" id="negWhats" placeholder="WhatsApp (opcional, 10 dígitos)">
+      <div style="height:10px"></div>
+      <button class="big green" onclick="publicarNegocio()">Publicar mi negocio en el mapa</button>
+      <div id="negociosLista" style="margin-top:12px"></div>
     </div>
     <div class="card">
       <h2>💛 Hecha para la zona</h2>
@@ -230,7 +258,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v3.0 · Para tu ciudad, en tu idioma<br>
+    ¿Dónde viene mi camión? v4.0 · Todas las rutas, choferes y barrios<br>
     © 2026 Héctor Valencia · Todos los derechos reservados
   </footer>
 </div>
@@ -256,6 +284,25 @@ var ROUTES=[
  {id:"urban-tampico-altamira",name:"Urban Tampico – Altamira",zone:"Tampico – Altamira",color:"#0b5fa5",icon:"🚐",letrero:"Urban Tampico – Altamira",info:"Urban (Transpaís) · Tampico – Altamira"},
  {id:"kehoe-flores",name:"Kehoe Flores",zone:"Zona conurbada",color:"#2e9e44",icon:"🚌",letrero:"Kehoe Flores",info:"Ruta 32 · Madero – Heriberto Kehoe – Las Flores"}
 ];
+var EXTRA_RUTAS=[
+["01","Aviación – Américas – Boulevard"],["03","Madero – Central de Abastos"],["04","Águila – Madero"],
+["05","Madero – Blanco Palmas"],["06","Madero – Revolución Verde – Las Torres"],["07","Tampico – Playa Norte – Boulevard"],
+["08","Seguro Social – Lomas de Infonavit"],["11","Candelario Garza – Tampico – Boulevard"],["12","Morelos – Moralillo – Moscú"],
+["13","N. Garza Leal – Borreguera – Tampico x Av. Hidalgo"],["16","Tierra Negra – Germinal x Av. Hidalgo – Borreguera"],
+["21","Tampico Fovissste – Playa"],["24","Tampico Tancol – Carmen Romano – Crucero de Germinal"],["25","Madero – Echeverría"],
+["26","Puertas Coloradas – Divisoria"],["27","Santa Elena – Moralillo – Tampico"],["30","Ganadera – Divisoria"],
+["31","Tampico – Niños Héroes – Isleta x Av. Hidalgo"],["33","Madero – Tancol – La Paz"],["34","Tampico – Madero – Las Flores"],
+["35","Madero – Ganadera – Niños Héroes"],["38","Circuito Norte"],["39","Tampico Refinería – Playa Sur – Boulevard"],
+["40","Tampico – Madero – Playa Norte"],["43","Aviación – Cañada – Boulevard"],["44","Tampico – República de Cuba"],
+["45","Las Flores – Enrique Cárdenas – Luna Luna x Av. Hidalgo"],["46","Las Flores – Blanco Kinder – Palafox – Boulevard"],
+["47","Bosque – Boulevard"],["48","Germinal – Boulevard"],["50","Tampico – Valle"],
+["52","Tampico – Ampliación Unidad Nacional – Boulevard"],["54","Altamira – Nuevo Tampico – Borreguera"]];
+var COLORES=["#ff8a00","#0aa06e","#7b3fe4","#e63950","#0b5fa5","#2e9e44"];
+EXTRA_RUTAS.forEach(function(x,i){
+  ROUTES.push({id:"ruta-"+x[0],name:"Ruta "+x[0]+" · "+x[1],zone:"Tampico / Madero / Altamira",
+    color:COLORES[i%COLORES.length],icon:"🚌",letrero:x[1],
+    info:"Ruta "+x[0]+" · "+x[1]+" · vigencia por confirmar con vecinos"});
+});
 try{JSON.parse(localStorage.getItem("dvmc_customRoutes")||"[]").forEach(function(r){ROUTES.push(r)})}catch(e){}
 var REPORT_TYPES=["Ya pasó por aquí ✅","Viene lleno 😅","Tarda mucho 🐢","No ha pasado todavía ⏳","Pasó vacío, súbete 🏃"];
 
@@ -362,6 +409,11 @@ function openRoute(id){
     '<p>Como los Tesla: tu celular se vuelve el GPS del camión. Tu posición se mueve en el mapa y ganas puntos por ayudar. Solo se activa si tú quieres y se apaga cuando quieras.</p>'+
     '<button class="big green" id="liveBtn" onclick="toggleLive()">Activar mi GPS en vivo</button>'+
     '<div style="height:10px"></div><button class="big ghost" onclick="compartirVivo()">Compartir dónde viene mi camión</button></div>'+
+
+    '<div class="card"><h2>🧑‍✈️ Modo chofer</h2>'+
+    '<p>¿Manejas esta ruta? Activa tu GPS y tu camión se ve <b>exacto</b> en el mapa de todos los vecinos, con tu número de unidad. Así la gente te espera con confianza.</p>'+
+    '<input type="text" id="unidadChofer" placeholder="Número de unidad. Ejemplo: 123">'+
+    '<div style="height:10px"></div><button class="big" onclick="activarChofer()">🧑‍✈️ Soy el chofer, activar mi GPS</button></div>'+
 
     '<div class="card"><h2>🔔 Que no se te pase tu bajada</h2>'+
     '<button class="big blue" onclick="closeRoute();go(\'aviso\')">Poner mi aviso de bajada</button></div>'+
@@ -704,16 +756,22 @@ function conectarCanal(){
             if(map&&m.lat)L.marker([m.lat,m.lng]).addTo(map).bindPopup("<b>"+m.routeName+"</b><br>"+m.type);
           }
         }
+        if(topic.indexOf("/barrio/")>0&&m.barrio&&m.puntos){
+          rankingRemoto[m.sesion]=m;renderRanking();
+        }
+        if(topic.indexOf("/negocio/")>0&&m.nombre&&enZona(m.lat,m.lng)){
+          if(!negocios.some(function(n){return n.id===m.id})){negocios.push(m);renderNegocios()}
+        }
         if(topic.indexOf("/ruta-nueva")>0&&m.id&&m.name&&!ROUTES.some(function(r){return r.id===m.id})){
           ROUTES.push(m);guardarCustom();renderRoutes();
           toast("➕ Nueva ruta de un vecino: "+m.name);
         }
         if(topic.indexOf("/vivo/")>0&&m.route&&enZona(m.lat,m.lng)&&Date.now()-m.ts<90000){
-          remoteLive[m.route]=m;
+          remoteLive[m.route]=m;revisarAlerta(m);
           if(map){
             if(!remoteMarkers[m.route])remoteMarkers[m.route]=L.marker([m.lat,m.lng]).addTo(map);
             remoteMarkers[m.route].setLatLng([m.lat,m.lng])
-              .bindPopup("🚌 Camión en vivo · "+(m.routeName||m.route)+"<br>"+(m.kmh||0)+" km/h");
+              .bindPopup((m.chofer?"🧑‍✈️ Chofer en vivo":"🚌 Camión en vivo")+" · "+(m.routeName||m.route)+(m.unidad?"<br>Unidad "+m.unidad:"")+"<br>"+(m.kmh||0)+" km/h");
           }
         }
       }catch(e){}
@@ -732,7 +790,8 @@ function publicarVivo(){
   if(Date.now()-ultimoEnvioVivo<8000)return;
   ultimoEnvioVivo=Date.now();
   var m={route:liveRoute.id,routeName:liveRoute.name,lat:livePos.lat,lng:livePos.lng,
-         kmh:livePos.speed?Math.round(livePos.speed*3.6):0,ts:Date.now(),sesion:sesion};
+         kmh:livePos.speed?Math.round(livePos.speed*3.6):0,ts:Date.now(),sesion:sesion,
+         chofer:!!window._chofer,unidad:window._unidad||""};
   canal.publish("dvmc/hectorvalencia/tampico/v1/vivo/"+liveRoute.id,JSON.stringify(m),{retain:false,qos:0});
 }
 function invitar(){
@@ -846,7 +905,107 @@ function traducir(){
   document.title=dict["¿Dónde viene mi camión?"]||document.title;
 }
 
-renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();
+
+/* ===== Modo chofer, alertas, ranking y negocios ===== */
+var rankingRemoto={}, negocios=load("negocios",[]), alertaMin=5, alertaCfg=load("alerta",null), ultimaAlerta=0;
+function activarChofer(){
+  window._chofer=true;
+  window._unidad=(document.getElementById("unidadChofer").value||"").trim();
+  if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){});
+  toast("🧑‍✈️ Modo chofer: tu camión se verá exacto");
+  speak("Modo chofer activado. Gracias por ayudar a tus pasajeros.");
+  toggleLive();
+}
+function renderAlerta(){
+  var sel=document.getElementById("alertaRuta");
+  if(sel)sel.innerHTML=ROUTES.map(function(r){return '<option value="'+r.id+'">'+r.name+'</option>'}).join("");
+  var chips=document.getElementById("alertaMinChips");
+  if(chips)chips.innerHTML=[3,5,10,15].map(function(m){
+    return '<button class="chip'+(m===alertaMin?" sel":"")+'" onclick="alertaMin='+m+';renderAlerta()">'+m+' min antes</button>';
+  }).join("");
+  var info=document.getElementById("alertaInfo");
+  if(info&&alertaCfg){
+    var r=ROUTES.filter(function(x){return x.id===alertaCfg.route})[0];
+    info.textContent="✅ Alerta activa: "+(r?r.name:alertaCfg.route)+" a "+alertaCfg.min+" minutos de ti.";
+  }
+}
+function activarAlerta(){
+  var sel=document.getElementById("alertaRuta");
+  alertaCfg={route:sel.value,min:alertaMin};save("alerta",alertaCfg);renderAlerta();
+  if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();
+  miUbicacion();
+  toast("⏰ Alerta activada");speak("Alerta activada. Te aviso cuando tu camión esté cerca.");
+}
+function revisarAlerta(m){
+  if(!alertaCfg||m.route!==alertaCfg.route||Date.now()-ultimaAlerta<5*60000)return;
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(function(p){
+    var d=distM(p.coords.latitude,p.coords.longitude,m.lat,m.lng);
+    var mins=Math.max(1,Math.round((d/1000)/18*60));
+    if(mins<=alertaCfg.min){
+      ultimaAlerta=Date.now();
+      var txt="🚌 Tu camión viene a unos "+mins+" minutos. ¡Prepárate!";
+      toast(txt);beep(4);speak(txt);
+      if(navigator.vibrate)navigator.vibrate([400,200,400]);
+      if("Notification" in window&&Notification.permission==="granted"){
+        if(navigator.serviceWorker&&navigator.serviceWorker.ready)
+          navigator.serviceWorker.ready.then(function(reg){reg.showNotification("¿Dónde viene mi camión?",{body:txt,icon:"icon.svg"})}).catch(function(){});
+        else new Notification("¿Dónde viene mi camión?",{body:txt});
+      }
+    }
+  },function(){},{maximumAge:30000,timeout:5000});
+}
+function sumarBarrio(){
+  var b=document.getElementById("miBarrio").value.trim();
+  if(!b){toast("Escribe tu colonia o barrio 🙂");return}
+  save("barrio",b);
+  var m={barrio:b,puntos:points,sesion:sesion,ts:Date.now()};
+  rankingRemoto[sesion]=m;renderRanking();
+  if(canal&&canal.connected)canal.publish("dvmc/hectorvalencia/tampico/v1/barrio/"+sesion,JSON.stringify(m),{retain:true,qos:0});
+  toast("🏆 Puntos sumados a "+b);
+}
+function renderRanking(){
+  var box=document.getElementById("rankingBarrios");if(!box)return;
+  var porBarrio={};
+  Object.keys(rankingRemoto).forEach(function(k){
+    var m=rankingRemoto[k];
+    porBarrio[m.barrio]=(porBarrio[m.barrio]||0)+m.puntos;
+  });
+  var lista=Object.keys(porBarrio).map(function(b){return {b:b,p:porBarrio[b]}}).sort(function(a,b){return b.p-a.p}).slice(0,8);
+  var medallas=["🥇","🥈","🥉"];
+  box.innerHTML=lista.length?lista.map(function(x,i){
+    return '<div class="stop"><span>'+(medallas[i]||"🏅")+' '+x.b+'</span><span>'+x.p+' pts</span></div>';
+  }).join(""):'<p class="muted">Todavía no hay barrios en el ranking. ¡Sé el primero! 💪</p>';
+}
+function publicarNegocio(){
+  var nombre=document.getElementById("negNombre").value.trim();
+  var oferta=document.getElementById("negOferta").value.trim();
+  var whats=document.getElementById("negWhats").value.replace(/\D/g,"");
+  if(!nombre||!oferta){toast("Escribe tu negocio y tu oferta 🙂");return}
+  if(!navigator.geolocation){toast("Tu celular no dejó usar la ubicación 😕");return}
+  toast("📍 Capturando la ubicación de tu negocio…");
+  navigator.geolocation.getCurrentPosition(function(p){
+    var n={id:"neg-"+Date.now().toString(36),nombre:nombre,oferta:oferta,whats:whats,
+           lat:p.coords.latitude,lng:p.coords.longitude,ts:Date.now(),sesion:sesion};
+    negocios.push(n);save("negocios",negocios);renderNegocios();
+    if(canal&&canal.connected)canal.publish("dvmc/hectorvalencia/tampico/v1/negocio/"+n.id,JSON.stringify(n),{retain:true,qos:0});
+    toast("🏪 ¡Tu negocio ya está en el mapa!");beep(2);
+  },function(){toast("No se pudo ubicar tu negocio 🙏")},{enableHighAccuracy:true,timeout:15000});
+}
+function renderNegocios(){
+  var box=document.getElementById("negociosLista");if(!box)return;
+  box.innerHTML=negocios.length?negocios.slice(-20).reverse().map(function(n){
+    return '<div class="report" style="border-left-color:#0aa06e"><b>🏪 '+n.nombre+'</b><br>'+n.oferta+
+      '<br><a href="https://www.google.com/maps?q='+n.lat+','+n.lng+'" target="_blank" rel="noopener"><b>Ver en el mapa 🗺️</b></a>'+
+      (n.whats?' · <a href="https://wa.me/52'+n.whats+'" target="_blank" rel="noopener"><b>WhatsApp 💬</b></a>':'')+'</div>';
+  }).join(""):'<p class="muted">Todavía no hay negocios en el mapa. El primero puede ser el tuyo. 🏪</p>';
+  if(map)negocios.forEach(function(n){
+    L.marker([n.lat,n.lng]).addTo(map).bindPopup("🏪 <b>"+n.nombre+"</b><br>"+n.oferta);
+  });
+}
+
+renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();
+var _barrio=load("barrio","");if(_barrio)document.getElementById("miBarrio").value=_barrio;
 setTimeout(function(){initMap();dibujarRutasAprendidas()},400);
 </script>
 </body>
