@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
@@ -282,7 +283,7 @@
   </section>
 
   <footer>
-    ¿Dónde viene mi camión? v6.0 · Alertas y seguridad<br>
+    ¿Dónde viene mi camión? v6.1 · Alertas y seguridad<br>
     © 2026 Héctor Valencia · Todos los derechos reservados
   </footer>
 </div>
@@ -1078,8 +1079,9 @@ function renderCuenta(){
     '<div style="height:10px"></div>'+
     '<button class="big blue" onclick="crearPersonal()">🔐 Crear mi cuenta personal</button>'+
     '<div style="height:14px"></div>'+
-    '<div class="row"><button class="big ghost" onclick="redSocial(\'Google\')">Continuar con Google</button>'+
-    '<button class="big ghost" onclick="redSocial(\'Facebook\')">Continuar con Facebook</button></div>'+
+    '<div id="googleBtn" style="display:flex;justify-content:center;margin:4px 0"></div>'+
+    '<div class="row"><button class="big ghost" onclick="redSocial(\'Facebook\')">Continuar con Facebook</button></div>'+
+    ''+
     '<p class="muted" id="socialMsg"></p>'+
     '<div style="height:6px"></div>'+
     '<input type="tel" id="cuentaWhats" inputmode="tel" placeholder="Tu WhatsApp (10 dígitos, solo queda en tu celular)" maxlength="15">'+
@@ -1119,6 +1121,20 @@ function crearWhatsApp(){
 function compartirWhatsApp(){
   var texto="🚌 ¿Dónde viene mi camión?\nSabe qué camión tomar, dónde esperarlo y cuándo llega, con mapa en vivo y reportes de vecinos. Gratis y fácil para cualquier edad:\nhttps://elthorvalencia-collab.github.io/donde-viene-mi-camion-app/\nCompártelo con tu familia y vecinos 🙏 © Héctor Valencia";
   window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank");
+}
+var GOOGLE_CLIENT_ID="377813781536-h79qsimiiok7raa62k6eb8ud0vr7co6u.apps.googleusercontent.com";
+function iniciarGoogle(){
+  var box=document.getElementById("googleBtn");
+  if(!box||!window.google||!google.accounts)return;
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:function(resp){
+    try{
+      var datos=JSON.parse(decodeURIComponent(escape(atob(resp.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")))));
+      perfil={nombre:(datos.name||"Vecino").slice(0,30),avatar:"🌐",tipo:"google",pinHash:"",mostrarNombre:false,desde:Date.now(),foto:datos.picture||""};
+      save("perfil",perfil);renderCuenta();
+      toast("🌐 ¡Bienvenido, "+perfil.nombre+"!");beep(2);speak("Bienvenido, "+perfil.nombre);
+    }catch(e){toast("No se pudo entrar con Google 😕")}
+  }});
+  google.accounts.id.renderButton(box,{theme:"outline",size:"large",text:"continue_with",locale:"es",width:300});
 }
 function redSocial(red){
   document.getElementById("socialMsg").innerHTML=
@@ -1252,7 +1268,7 @@ function cargarAlertas(){
     }).catch(listo);
 }
 
-renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();renderCuenta();renderRiesgoChips();renderRiesgos();cargarAlertas();
+renderRoutes();renderMinChips();renderFeed();conectarCanal();mostrarCiudad();traducir();renderAlerta();renderRanking();renderNegocios();renderCuenta();setTimeout(iniciarGoogle,600);renderRiesgoChips();renderRiesgos();cargarAlertas();
 setInterval(cargarAlertas,10*60000);
 var _barrio=load("barrio","");if(_barrio)document.getElementById("miBarrio").value=_barrio;
 setTimeout(function(){initMap();dibujarRutasAprendidas()},400);
