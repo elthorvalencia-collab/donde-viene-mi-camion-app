@@ -14,3 +14,5 @@ qué camión tomar, dónde esperarlo, dónde bajar, aviso de bajada y reportes d
   paradas cercanas del mapa público, modo pasajero con GPS en vivo, reportes con
   ubicación, radar inteligente que estima la llegada con nivel de confianza,
   aprendizaje de rutas desde viajes reales y preguntas por voz.
+
+- v8.4 (2026-12-24): intro oficial Héctor Valencia v22.4 (fluida en celular modesto, audio limpio, vertical completa sin zoom exagerado; un solo ovni, «Brisa del Golfo», orientación auto, botón Saltar). APK firmado localmente con la llave fija y publicado como apk.b64 para conservar la misma firma. © 2026 Héctor Valencia.
