@@ -1,0 +1,36 @@
+name: Publicar ¿Dónde viene mi camión? v8.4
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/build-apk.yml", "apk.b64"]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # El APK ya viene firmado localmente con la llave fija de Héctor
+      # como apk.b64; aquí solo se restaura, este workflow no firma nada.
+      - name: Restaurar APK firmado v8.4
+        run: |
+          base64 -d apk.b64 > donde-viene-mi-camion.apk
+          test -s donde-viene-mi-camion.apk
+          sha256sum donde-viene-mi-camion.apk | tee apk-sha256.txt
+          ls -lh donde-viene-mi-camion.apk
+      - name: Publicar descarga v8.4
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v8.4
+          name: ¿Dónde viene mi camión? v8.4
+          body: |
+            Descarga para Android de ¿Dónde viene mi camión? v8.4.
+            Abre con el intro oficial Héctor Valencia v22.4: más fluida en
+            celular modesto, audio limpio y vertical completa sin zoom
+            exagerado (un solo ovni, Brisa del Golfo, orientación auto,
+            botón Saltar).
+            © 2026 Héctor Valencia. Todos los derechos reservados.
+            SHA-256 del APK: ver archivo apk-sha256.txt adjunto.
+          files: |
+            donde-viene-mi-camion.apk
+            apk-sha256.txt
